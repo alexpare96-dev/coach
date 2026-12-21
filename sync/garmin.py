@@ -1,0 +1,97 @@
+"""Trae de Garmin (vía intervals.icu) el descanso y las actividades a Supabase.
+
+Variables: SUPABASE_URL, SUPABASE_SERVICE_KEY, INTERVALS_API_KEY, COACH_EMAIL
+Quita duplicados (p. ej. la misma salida grabada con el Edge y con el reloj) y apunta de dónde salen los
+vatios: "kickr" (rodillo) o "sram" (potenciómetro). No son comparables entre sí.
+"""
+import datetime as dt
+import os
+
+API = "https://intervals.icu/api/v1/athlete/0"
+DIAS = 45
+DIAS_PRIMERA = 400  # la primera vez, un año largo: así funcionan las vistas de 6 y 12 meses
+
+
+def _ini(a):
+    return dt.datetime.fromisoformat(a["start_date"].replace("Z", "+00:00"))
+
+
+def _dur(a):
+    return a.get("elapsed_time") or a.get("moving_time") or 0
+
+
+def deporte(a):
+    t = a.get("type") or ""
+    return next((d for d in ("Ride", "Run", "Swim") if d in t), t)
+
+
+def vatios_de(a):
+    if deporte(a) != "Ride" or not a.get("icu_average_watts"):
+        return None
+    garmin = "garmin" in (a.get("device_name") or a.get("source") or "").lower()
+    return "kickr" if a.get("type") == "VirtualRide" and not garmin else "sram"
+
+
+def _prioridad(a):
+    """Entre dos copias de la misma sesión: rodillo (Zwift/Rouvy) > Edge > reloj; después, la que tiene pulso."""
+    ap = (a.get("device_name") or "").lower()
+    return (vatios_de(a) == "kickr", deporte(a) == "Ride" and "edge" in ap, bool(a.get("average_heartrate")), _dur(a))
+
+
+def sin_duplicados(acts):
+    """Misma sesión = mismo deporte y se solapan en más de la mitad de la más corta."""
+    quedan = []
+    for a in sorted(acts, key=_prioridad, reverse=True):
+        i, f = _ini(a), _ini(a) + dt.timedelta(seconds=_dur(a))
+        def repetida(b):
+            j, g = _ini(b), _ini(b) + dt.timedelta(seconds=_dur(b))
+            comun = (min(f, g) - max(i, j)).total_seconds()
+            return deporte(a) == deporte(b) and comun > 0.5 * max(1, min(_dur(a), _dur(b)))
+        if not any(repetida(b) for b in quedan):
+            quedan.append(a)
+    return sorted(quedan, key=_ini)
+
+
+def fila_actividad(a):
+    return {"id": int(str(a["id"]).lstrip("i")), "fuente": "garmin", "fecha": a["start_date"], "tipo": a.get("type"),
+            "nombre": a.get("name"), "duracion_s": a.get("moving_time"), "distancia_m": a.get("distance"),
+            "desnivel_m": a.get("total_elevation_gain"), "potencia_media": a.get("icu_average_watts"),
+            "potencia_norm": a.get("icu_weighted_avg_watts"), "fc_media": a.get("average_heartrate"),
+            "fc_max": a.get("max_heartrate"), "carga": a.get("icu_training_load"),
+            "raw": {"start_date_local": a.get("start_date_local"), "vatios": vatios_de(a), "aparato": a.get("device_name")}}
+
+
+def fila_descanso(d):
+    if not (d.get("hrv") or d.get("restingHR") or d.get("sleepSecs")):
+        return None
+    return {"fecha": d["id"], "sueno_score": round(d["sleepScore"]) if d.get("sleepScore") else None,
+            "sueno_horas": round(d["sleepSecs"] / 3600, 2) if d.get("sleepSecs") else None,
+            "vfc": d.get("hrv"), "fc_reposo": d.get("restingHR"), "raw": {}}
+
+
+def main():
+    from comun import ahora, comprobar_entorno, guardar, leer, peticion, usuario_por_email
+    comprobar_entorno("INTERVALS_API_KEY", "COACH_EMAIL")
+    u = usuario_por_email(os.environ["COACH_EMAIL"])
+    if not u:
+        raise SystemExit("No encuentro el usuario de COACH_EMAIL en Supabase")
+    hoy = dt.date.today()
+    corte = (hoy - dt.timedelta(days=DIAS + 15)).isoformat()
+    antiguas = leer("actividades", f"user_id=eq.{u['id']}&fecha=lt.{corte}&select=id&limit=1")
+    dias = DIAS if antiguas else DIAS_PRIMERA
+
+    def pedir(que):
+        r = peticion("GET", f"{API}/{que}", auth=("API_KEY", os.environ["INTERVALS_API_KEY"]),
+                     params={"oldest": (hoy - dt.timedelta(days=dias)).isoformat(), "newest": hoy.isoformat()})
+        r.raise_for_status()
+        return r.json()
+
+    noches = [f for f in map(fila_descanso, pedir("wellness")) if f]
+    acts = [fila_actividad(a) for a in sin_duplicados(pedir("activities"))]
+    guardar("oura_diario", [{**f, "user_id": u["id"], "actualizado": ahora()} for f in noches], "user_id,fecha")
+    guardar("actividades", [{**f, "user_id": u["id"]} for f in acts], "user_id,id")
+    print(f"Garmin ✓ {len(noches)} noches, {len(acts)} actividades")
+
+
+if __name__ == "__main__":
+    main()
