@@ -1,0 +1,48 @@
+name: Sincronizar Garmin (intervals.icu)
+
+on:
+  schedule:
+    # Varias veces al día (hora UTC). Si una ejecución falla o GitHub la retrasa,
+    # la siguiente recupera los últimos días: no se pierde nada.
+    - cron: "15 4 * * *"
+    - cron: "45 5 * * *"
+    - cron: "30 7 * * *"
+    - cron: "0 11 * * *"
+    - cron: "0 15 * * *"
+    - cron: "30 19 * * *"
+  workflow_dispatch: {}   # botón "Run workflow" y despertador externo (cron-job.org, cada hora)
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      INTERVALS_API_KEY: ${{ secrets.INTERVALS_API_KEY }}
+      COACH_EMAIL: ${{ secrets.COACH_EMAIL }}
+    # Sin las claves puestas (Settings → Secrets) no hace nada, para no dar errores
+    steps:
+      - if: env.INTERVALS_API_KEY != '' && env.SUPABASE_SERVICE_KEY != ''
+        uses: actions/checkout@v4
+      - if: env.INTERVALS_API_KEY != '' && env.SUPABASE_SERVICE_KEY != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: env.INTERVALS_API_KEY != '' && env.SUPABASE_SERVICE_KEY != ''
+        run: pip install -r sync/requirements.txt
+      - if: env.INTERVALS_API_KEY != '' && env.SUPABASE_SERVICE_KEY != ''
+        name: Traer descanso y actividades
+        id: traer
+        continue-on-error: true
+        run: python sync/garmin.py
+      - if: env.INTERVALS_API_KEY != '' && env.SUPABASE_SERVICE_KEY != ''
+        name: Enviar entrenos planificados
+        run: python sync/intervals.py
+      - if: steps.traer.outcome == 'failure'
+        name: Resultado
+        run: exit 1
