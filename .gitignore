@@ -1,0 +1,11 @@
+# Datos y notas personales: nunca al repo público
+CLAUDE.md
+privado/
+dashboard/
+.claude/*
+!.claude/CLAUDE.md
+.env
+__pycache__/
+.DS_Store
+demo/
+MONTA_EL_TUYO.md
