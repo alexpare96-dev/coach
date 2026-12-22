@@ -138,6 +138,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#0e1116ee;backdrop-filter:
 nav .in{display:flex;max-width:520px;width:100%}
 nav button{flex:1;background:none;color:var(--muted);padding:6px 0;font-size:11px;font-weight:600}
 nav button i{display:block;height:29px}nav button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#gpop{position:fixed;z-index:60;pointer-events:none;opacity:0;transition:opacity .12s;min-width:150px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:13px}#gpop.ver{opacity:1}#gpop b{display:block;margin-bottom:4px}#gpop div{display:flex;align-items:center;gap:7px;margin-top:4px}#gpop i{width:8px;height:8px;border-radius:50%}#gpop span{color:var(--muted);flex:1}
 .graf{display:block;width:100%;height:auto;touch-action:pan-y;margin-top:4px;cursor:pointer}.graf text{font-size:10.5px;fill:var(--muted)}.graf .et{font-size:11.5px;font-weight:600;fill:var(--text)}.graf .rej{stroke:var(--line);stroke-width:1}.graf .cero{stroke:#566072;stroke-width:1}.graf .cur{stroke:var(--muted);stroke-width:1}
 .juicio{display:grid;grid-template-columns:1fr 1fr;gap:10px}.juicio span{display:block;font-size:12px}
 .gtit{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 10px}.gtit h2{margin:0;font-size:17px;white-space:nowrap}.gsel{display:flex;background:var(--card2);border-radius:9px;padding:2px;flex:none}.gsel button{background:none;color:var(--muted);font-size:12px;font-weight:600;padding:6px 8px;border-radius:7px;min-width:34px}.gsel button.on{background:var(--accent);color:#fff}
@@ -298,7 +299,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="11";   // la misma que en version.json
+const VERSION="12";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
@@ -1790,7 +1791,7 @@ function vSueno(){
     <svg class="graf" style="margin-top:12px" data-graf="sueno" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dos gráficos por ${porSem?"semana":"noche"}: horas de sueño con sleep score, y HRV con pulso en reposo">
       ${panel(["h","sc"],a0+10)}${panel(["hrv","fc"],a0+178)}
       ${u?`<line class="cur" y1="${a0+10}" y2="${fin}" x1="${X(c0)}" x2="${X(c0)}" opacity=".6"/>`:""}${et}</svg>
-    <p class="muted small" style="margin:4px 0 0">Línea de puntos: tu normal de 60 días. Franja: lo habitual en ti.${porSem?"":" Líneas: media de 7 noches. Un punto en el borde es una noche fuera de escala."} Toca una ${porSem?"semana":"noche"} para ver sus datos.</p>
+    <p class="muted small" style="margin:4px 0 0">Línea de puntos: tu normal de 60 días. Franja: lo habitual en ti.${porSem?"":" Líneas: media de 7 noches. Un punto en el borde es una noche fuera de escala."} Pasa el dedo por encima para ver la fecha y los datos.</p>
     ${evol?`<p class="small" style="margin:10px 0 0">${evol}</p>`:""}
     ${dato?`<p class="small" style="margin:10px 0 0">${dato}</p>`:""}
     <details class="explica"><summary>Cómo leerlo</summary>
@@ -1810,14 +1811,25 @@ function tocaGrafica(e){
   if(sv.dataset.graf==="forma"){ const p=G.pts[k], cx=G.x0+(G.x1-G.x0)*k/(G.n-1), l=sv.querySelector(".cur"); l.setAttribute("x1",cx); l.setAttribute("x2",cx);
     COL_F.forEach(([t])=>{ const o=q("gc",t); o.setAttribute("cx",cx); o.setAttribute("cy",G.Y(p[t])); q("gv",t).textContent=t==="tsb"?sig(p[t]):p[t]; });
     card.querySelector("[data-gd]").textContent=k===G.n-1?"hoy":diaMes(p.D);
-  } else if(sv.dataset.graf==="vo2"){ const p=G.pts[k], cx=G.X(k), l=sv.querySelector(".cur"), o=sv.querySelector("[data-vc]"); l.setAttribute("x1",cx); l.setAttribute("x2",cx);
-    o.setAttribute("cx",cx); o.setAttribute("cy",G.Y(p.v??G.min)); o.style.opacity=p.v==null?0:1; card.querySelector("[data-vt]").textContent=G.nomb(p);
   } else if(sv.dataset.graf==="sueno"){ const p=G.pts[k], l=sv.querySelector(".cur"); if(l){ l.setAttribute("x1",G.X(k)); l.setAttribute("x2",G.X(k)); }
     card.querySelector("[data-sd]").textContent=G.nomb(p)+(p.sc==null&&p.hrv==null&&p.h==null?": sin datos":""); ["sc","h","hrv","fc"].forEach(t=>q("sv",t).textContent=G.kp[t](p[t]));
+    popSueno(G,p,r.left+G.X(k)/340*r.width,e.clientY);
   } else { const p=G.sem[k], fin=k===G.n-1; card.querySelector("[data-ht]").textContent=`${G.nomb(p,fin)}: ${horas(p.t)}`; card.querySelector("[data-hp]").style.visibility=fin?"":"hidden";
     COL_V.forEach(([t])=>q("hv",t).textContent=horas(p.o[t])); sv.querySelectorAll("[data-gb]").forEach(b=>b.style.opacity=+b.dataset.gb===k?1:.4); }
 }
 ["pointerdown","pointermove"].forEach(t=>document.addEventListener(t,tocaGrafica));
+// Globo con la fecha y los datos de esa noche: sigue al dedo, siempre por encima, y se va al soltar
+let popT=null; const popFuera=()=>{ const g=document.getElementById("gpop"); if(g) g.classList.remove("ver"); };
+function popSueno(G,p,x,y){
+  let g=document.getElementById("gpop"); if(!g){ g=document.createElement("div"); g.id="gpop"; g.setAttribute("aria-hidden","true"); document.body.appendChild(g); }
+  const f=[["h","Sueño",COL_N,""],["sc","Score",COL_S,""],["hrv","HRV",COL_H," ms"],["fc","Pulso",COL_P," ppm"]].filter(([k])=>p[k]!=null);
+  g.innerHTML=`<b>${G.nomb(p)}</b>${f.length?f.map(([k,n,c,u])=>`<div><i style="background:${c}"></i><span>${n}</span><strong>${G.kp[k](p[k])}${u}</strong></div>`).join(""):"<div><span>Sin datos</span></div>"}`;
+  const w=g.offsetWidth, h=g.offsetHeight, arriba=y-h-28;
+  g.style.left=Math.max(8,Math.min(innerWidth-w-8,arriba<8?(x>innerWidth/2?x-w-36:x+36):x-w/2))+"px"; g.style.top=Math.max(8,arriba)+"px"; g.classList.add("ver"); clearTimeout(popT);
+}
+["pointerup","pointercancel"].forEach(t=>document.addEventListener(t,()=>{ clearTimeout(popT); popT=setTimeout(popFuera,t==="pointerup"?1800:0); }));
+document.addEventListener("scroll",popFuera,{passive:true});
+document.addEventListener("pointerdown",e=>{ if(!(e.target.closest&&e.target.closest('[data-graf="sueno"]'))) popFuera(); });
 /* ---------- fuerza: máximo estimado y fecha prevista ----------
    Máximo estimado de cada sesión = peso hecho ÷ % de la tabla de RPE (reps hechas + reps en reserva), sin probar el
    máximo. Fecha prevista: desde tu máximo estimado, mejora mensual realista según la fase del plan (antes del bloque
@@ -1966,35 +1978,6 @@ function vPeso(fp){
 function vSinGarmin(){ return `<h2>Tus gráficas</h2><div class="card"><b>Todavía no hay datos de Garmin</b>
   <p class="small" style="margin:6px 0 0">Cuando se conecte, aquí verás tu forma, el volumen de entrenamiento y el sueño, la HRV y el pulso en reposo del último año.</p>
   <p class="muted small" style="margin:8px 0 0">Falta guardar las claves de la sincronización en GitHub y hacer la primera carga.</p></div>`; }
-/* Capacidad: VO2 máx., FTP estimado y pasos llegan solos (oura_diario.raw); lo que Garmin no comparte está en perfil.garmin con su fecha */
-function vCapacidad(){
-  const G=A.garmin||{}, dias=Object.keys(OURA).sort(), rw=f=>(OURA[f]&&OURA[f].raw)||{}, fd=f=>diaMes(new Date(f+"T12:00:00"));
-  const ult=k=>{ const f=dias.filter(d=>rw(d)[k]).pop(); return f?{v:rw(f)[k],f}:null; };
-  const vo=ult("vo2"), ft=ult("eftp"), dp=dias.filter(d=>d<=iso(HOYD)&&d>=iso(masDias(HOYD,-7))&&rw(d).pasos).pop(), pa=dp&&rw(dp).pasos;
-  if(!vo&&!ft&&!G.vo2_carrera) return "";
-  const caja=(n,v,s)=>`<div><span class="gn">${n}</span><b>${v}</b><span class="muted">${s}</span></div>`, c=[];
-  if(vo||G.vo2_carrera) c.push(caja("VO2 máx.",Math.round(vo?vo.v:G.vo2_carrera),fd(vo?vo.f:G.fecha)));
-  if(G.vo2_bici) c.push(caja("VO2 bici",G.vo2_bici,fd(G.fecha)+" *"));
-  if(ft) c.push(caja("FTP estimado",ft.v+" W","Intervals"));
-  if(pa) c.push(caja("Pasos",Math.round(pa).toLocaleString("es-ES",{useGrouping:"always"}),dp===iso(HOYD)?"hoy":fd(dp)));
-  let graf="";
-  if(dias.filter(d=>rw(d).vo2).length>=5){
-    const N=365, pts=[]; let v=null; for(let k=N-1;k>=0;k--){ const D=masDias(HOYD,-k), x=rw(iso(D)).vo2; if(x) v=x; pts.push({D,v}); }
-    const vs=pts.map(p=>p.v).filter(x=>x!=null), mn=Math.floor(Math.min(...vs))-1, mx=Math.ceil(Math.max(...vs))+1, W=340,H=150,x0=28,x1=332,y0=12,y1=122;
-    const X=k=>x0+(x1-x0)*k/(N-1), Y=z=>y1-(y1-y0)*(z-mn)/(mx-mn); let d="", a=null, g="";
-    pts.forEach((p,k)=>{ if(p.v==null) return; if(a==null) d+=`M${X(k).toFixed(1)} ${Y(p.v).toFixed(1)}`; else if(p.v!==a) d+=`H${X(k).toFixed(1)}V${Y(p.v).toFixed(1)}`; a=p.v; }); d+=`H${x1}`;
-    for(let z=mn;z<=mx;z+=mx-mn>6?2:1) g+=`<line x1="${x0}" x2="${x1}" y1="${Y(z)}" y2="${Y(z)}" class="rej"/><text x="${x0-6}" y="${Y(z)+3.5}" text-anchor="end">${z}</text>`;
-    const nomb=p=>p.v==null?`${diaMes(p.D)}: sin datos`:`${p.D.toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"})}: ${Math.round(p.v)}`;
-    GR.vo2={x0,x1,n:N,paso:false,pts,X,Y,min:mn,nomb};
-    graf=`<div class="row between" style="margin-top:16px"><b>VO2 máx. · último año</b><span class="muted small" data-vt>${nomb(pts[N-1])}</span></div>
-    <svg class="graf" style="margin-top:6px" data-graf="vo2" viewBox="0 0 ${W} ${H}" role="img" aria-label="VO2 máximo del último año">${g}<path d="${d}" fill="none" stroke="#3987e5" stroke-width="2.4" stroke-linejoin="round"/>
-      <line class="cur" x1="${x1}" x2="${x1}" y1="${y0}" y2="${y1}" opacity=".6"/><circle data-vc cx="${x1}" cy="${Y(a)}" r="4.5" fill="#3987e5" stroke="var(--card)" stroke-width="2"/>
-      ${[0,1,2,3].map(m=>{ const k=Math.round((N-1)*m/3); return `<text x="${X(k)}" y="${H-8}" text-anchor="${m===0?"start":m===3?"end":"middle"}">${m===3?"hoy":diaMes(pts[k].D)}</text>`; }).join("")}</svg>`; }
-  const M=G.marcas||{}, T=[["5 km",G.prediccion_5k,M["5k"]],["10 km",G.prediccion_10k,M["10k"]],["Media",G.prediccion_media,M.media]].filter(x=>x[1]||x[2]);
-  return `<h2>Tu capacidad</h2><div class="card"><div class="gkpi g4">${c.join("")}</div>${graf}
-    ${T.length?`<h3 style="margin:18px 0 4px">Carrera</h3><table class="tsue"><tr><th>Distancia</th><th>Predicción *</th><th>Tu marca *</th></tr>${T.map(([n,p,m])=>`<tr><td>${n}</td><td>${esc(p||"–")}</td><td>${esc((m||"–").replace(/ \(.*/,""))}</td></tr>`).join("")}</table>`:""}
-    ${T.length||G.vo2_bici?`<p class="muted small" style="margin:8px 0 0">* Intervals no recibe estos datos de Garmin: están puestos a mano el ${fd(G.fecha)}. El resto se actualiza solo.</p>`:""}</div>`;
-}
 function vProgreso(){
   const g=(n,act,obj,ini,u)=>{ if(act==null||obj==null) return ""; const p=Math.max(0,Math.min(100,Math.round((act-ini)/(obj-ini)*100)));
     return `<div class="goal"><div class="row between"><b>${n}</b><span class="muted small">${fmtKg(act)} → <b style="color:var(--text)">${fmtKg(obj)}</b> ${u}</span></div><div class="bar"><i style="width:${Math.max(p,3)}%"></i></div></div>`; };
@@ -2007,7 +1990,7 @@ function vProgreso(){
   return `${header()}<h2>Esta semana</h2>
   <div class="card"><div class="row between"><b>Sesiones hechas</b><span>${plan?`${hechas} de ${plan}`:"Sin plan hasta el 11 ene"}</span></div>
     <div class="bar" style="margin-top:8px"><i style="width:${plan?Math.max(3,hechas/plan*100):0}%"></i></div></div>
-  ${PROPIO()?vMeso():!ACT.length&&!Object.keys(OURA).length?vSinGarmin():vForma(P)+vCapacidad()+vHoras()+vSueno()}
+  ${PROPIO()?vMeso():!ACT.length&&!Object.keys(OURA).length?vSinGarmin():vForma(P)+vHoras()+vSueno()}
   <h2>Objetivos</h2>
   <div class="card">
     ${PROPIO() ? Object.keys(A.rm||{}).map(k=>g(esc(k)+" · máximo",num(A.rm[k]),num(O[k]),num((A.rmInicial||{})[k])??num(A.rm[k])*0.95,"kg")).join("")+g("Peso",pesoAct,A.pesoObj,(A.pesoInicial||pesoAct+1),"kg") : `
