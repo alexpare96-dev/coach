@@ -107,7 +107,11 @@ def main():
     hoy = dt.date.today()
     corte = (hoy - dt.timedelta(days=DIAS + 15)).isoformat()
     antiguas = leer("actividades", f"user_id=eq.{u['id']}&fecha=lt.{corte}&select=id&limit=1")
-    dias = DIAS if antiguas else DIAS_PRIMERA
+    # Si queda algún entreno antiguo sin detalle, se vuelve a mirar el año entero hasta completarlos
+    inicio = (hoy - dt.timedelta(days=DIAS_PRIMERA - 1)).isoformat()
+    sin_detalle = leer("actividades", f"user_id=eq.{u['id']}&fecha=gte.{inicio}&raw->detalle=is.null"
+                       "&or=(tipo.like.*Ride*,tipo.like.*Run*,tipo.like.*Swim*)&select=id&limit=1")
+    dias = DIAS if antiguas and not sin_detalle else DIAS_PRIMERA
 
     def pedir(que):
         r = peticion("GET", f"{API}/{que}", auth=("API_KEY", os.environ["INTERVALS_API_KEY"]),
@@ -117,6 +121,8 @@ def main():
 
     def pedir_act(ident, que):
         r = peticion("GET", f"{ACT}/{ident}/{que}", auth=("API_KEY", os.environ["INTERVALS_API_KEY"]))
+        if r.status_code == 404:  # no tiene ese dato: se guarda lo que haya y no se vuelve a pedir
+            return {} if que == "intervals" else []
         r.raise_for_status()
         return r.json()
 
