@@ -295,7 +295,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="5";   // la misma que en version.json
+const VERSION="6";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
@@ -536,6 +536,13 @@ function saveSemana(){ persist("sem:"+SEMKEY); }
 function saveReg(f){ REG[f].actualizado=new Date().toISOString(); persist("reg:"+f); }
 
 /* ---------- carga desde la nube ---------- */
+// Al abrir la app pide a la nube los datos nuevos de Garmin (como mucho cada 10 min) y los recarga cuando llegan (~1 min)
+let ultSync=0;
+async function pedirSync(){
+  if(!USER || Date.now()-ultSync<6e5) return; ultSync=Date.now();
+  const {data,error}=await sb.rpc("pedir_sync"); if(error){ console.warn("pedir_sync",error); return; }
+  if(data===true) [50,90].forEach(s=>setTimeout(()=>{ if(!document.hidden) cargar(); },s*1000));
+}
 async function cargar(){
   setSync("Sincronizando…","");
   const desde=iso(masDias(HOYD,-400));
@@ -2696,7 +2703,9 @@ app.addEventListener("change",e=>{
     if(v) r.checkin[el.id]=v; else delete r.checkin[el.id];
     saveReg(r.fecha); renderPend=true; return; }
 });
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden && USER) cargar(); });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden || !USER) return;
+  if(iso(new Date())!==iso(HOYD) && !MP && !pendientes.size){ location.reload(); return; }   // la app quedó abierta desde ayer: empieza el día nuevo
+  cargar(); pedirSync(); });
 window.addEventListener("online",()=>{ if(USER) reintentarPendientes(); });
 
 /* ---------- versión nueva ---------- */
@@ -2721,7 +2730,7 @@ mirarVersion();
   if(!data.session){ vLogin(); return; }
   USER=data.session.user;
   if(cacheLoad()){ construirSesiones(); render(); } else app.innerHTML=`<p class="muted" style="text-align:center;margin-top:40vh">Cargando…</p>`;
-  cargar();
+  cargar(); pedirSync();
 })();
 </script>
 </body>
