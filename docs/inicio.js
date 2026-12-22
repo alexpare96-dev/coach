@@ -83,7 +83,7 @@ function vResumenDia(lista, r, f){
 }
 
 /* ---------- movilidad ---------- */
-const MINS_MOV=[10,15], minsMov = () => MINS_MOV.includes(UI.movV)?UI.movV:10;
+const MINS_MOV=[10,15], minsMov = () => MINS_MOV.includes(UI.movV)?UI.movV:10, movZ = () => MOV_ZONA[UI.movZ]?UI.movZ:"full";
 function vMov14(){
   const D=[]; for(let k=13;k>=0;k--){ const d=masDias(HOYD,-k); D.push({d,m:minMov(iso(d))}); }
   let antes=0; for(let k=14;k<28;k++) if(minMov(iso(masDias(HOYD,-k)))) antes++;
@@ -97,17 +97,18 @@ function vMov14(){
       :dias||antes?(dif>0?`${dif} ${dif===1?"día":"días"} más que las 2 semanas anteriores.`:dif<0?`${-dif} ${dif===-1?"día":"días"} menos que las 2 semanas anteriores.`:"Igual que las 2 semanas anteriores."):"Haz tu primera sesión y aquí verás tu constancia."}</p></div>`;
 }
 function vMovilidad(){
-  const f=iso(HOYD), v=minsMov(), F=flujoMov(f,v), h=(movDe(f)||{}).hechos||{}, lado=MOV_LADO(), hoy=minMov(f);
+  const f=iso(HOYD), v=minsMov(), z=movZ(), F=flujoMov(f,v,z), h=(movDe(f)||{}).hechos||{}, lado=MOV_LADO(), hoy=minMov(f);
   return `${header()}
   <div class="card"><h3>${hoy?`✓ Hoy llevas ${hoy}'`:"Sesión de hoy"}</h3>
     <div class="seg" style="margin-top:10px">${MINS_MOV.map(x=>`<button data-movv="${x}" class="${v===x?"on":""}">${x} minutos</button>`).join("")}</div>
+    <div class="seg" style="margin-top:8px">${Object.entries(MOV_ZONA).map(([k,x])=>`<button data-movz="${k}" class="${z===k?"on":""}">${x[0]}</button>`).join("")}</div>
     <button class="btn" style="margin-top:10px" data-movgo="1">▶️ Empezar</button>
-    <p class="muted small" style="margin:8px 0 0">${F.ids.length} ejercicios: cadera, espalda y piernas${F.focos[0]==="descanso"?"":`, con más de lo que cargas hoy (${unir(F.focos.map(k=>MOV_FOCO[k].t))})`}.</p></div>
+    <p class="muted small" style="margin:8px 0 0">${F.ids.length} ejercicios sin material${F.rep.length?", algunos dos veces":""}: ${MOV_ZONA[z][1]}${z!=="full"||F.focos[0]==="descanso"?"":`, con más de lo que cargas hoy (${unir(F.focos.map(k=>MOV_FOCO[k].t))})`}.</p></div>
   ${vMov14()}
   <div class="gtit"><h2>Ejercicios</h2><button class="btn ghost small" data-movvar="1">🔀 Cambiar</button></div>
-  ${F.ids.map(id=>{ const e=MOV[id], seg=e.l===2?`${e.s}" por lado`:`${e.s}"`;
+  ${F.ids.map(id=>{ const e=MOV[id], seg=e.l===2?`${e.s}" por lado`:`${e.s}"`, dos=F.rep.includes(id)?" · 2 veces":"";
     return `<div class="card movej ${h[id]?"hecho":""}"><div class="movrow">${movMini(id)}
-      <div style="flex:1;min-width:0"><b>${e.n}</b><div class="muted small">${seg}${e.l===2&&lado&&/^t_|^c_/.test(id)?` · ${lado==="der"?"derecho":"izquierdo"} +50 %`:""}</div>
+      <div style="flex:1;min-width:0"><b>${e.n}</b><div class="muted small">${seg}${dos}${e.l===2&&lado&&/^t_|^c_/.test(id)?` · ${lado==="der"?"derecho":"izquierdo"} +50 %`:""}</div>
         <ul class="claves">${e.k.map(x=>`<li>${x}</li>`).join("")}</ul></div>
       <button class="chk ${h[id]?"done":""}" data-movchk="${id}" aria-label="Hecho">${h[id]?"✓":""}</button></div>
       <div class="movvid" id="mv-${id}"></div></div>`; }).join("")}

@@ -179,7 +179,7 @@ nav button.on{color:var(--accent2)}
 .chk{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--green);font-size:18px;font-weight:700;flex:none}
 .chk.done{border-color:var(--green);background:#10B98122}
 .btn.small.on{border-color:var(--accent);color:var(--accent2)}
-#movplayer{position:fixed;inset:0;background:var(--bg);z-index:100;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 16px 0}
+#movplayer{position:fixed;inset:0;background:var(--bg);z-index:100;overflow:auto;padding:calc(34px + env(safe-area-inset-top)) 16px 0}
 .mp-ctl{position:sticky;bottom:0;z-index:3;display:flex;gap:8px;margin-top:14px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
 .mp-ctl .btn{flex:1;padding-left:6px;padding-right:6px}.mp-ctl .salir{color:var(--red);border-color:var(--red)}
 #movplayer .mp-in{max-width:520px;margin:0 auto}
@@ -255,12 +255,12 @@ nav button.on{color:var(--accent2)}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <!-- al cambiar estos dos archivos, sube el número: así el móvil no usa una copia vieja -->
-<script src="plan-triatlon.js?v=10"></script>
+<script src="plan-triatlon.js?v=11"></script>
 <script src="mov3d.js?v=2"></script>
 <script src="posturas3d.js?v=2"></script>
 <script src="analisis.js?v=6"></script>
 <script src="completo.js?v=4"></script>
-<script src="inicio.js?v=4"></script>
+<script src="inicio.js?v=5"></script>
 <script>
 /* =====================================================================
    CLAUDE COACH · dashboard
@@ -278,7 +278,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="16";   // la misma que en version.json
+const VERSION="17";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
@@ -1996,7 +1996,7 @@ const MOV={
   c_cossack:{n:"Slow Cossack squat", s:45, l:1, k:["Talón abajo en la pierna que dobla","La otra pierna estirada, punta arriba"]},
   c_mundo:{n:"World's greatest stretch", s:40, l:2, k:["Mano al suelo por dentro del pie","Abre el brazo al techo y síguelo con la mirada"]},
   c_rotint:{n:"Hip windshield wipers", s:45, l:1, k:["Pies más abiertos que la cadera","Deja caer las rodillas sin forzar"]},
-  p_isquio:{n:"Lying hamstring stretch with strap", s:40, l:2, k:["Pierna estirada, punta hacia ti","Sube hasta notar tensión, no dolor"]},
+  p_isquio:{n:"Lying hamstring stretch", s:40, l:2, k:["Tira con una toalla: pierna estirada, punta hacia ti","Sube hasta notar tensión, no dolor"]},
   p_foamglu:{n:"Foam roll: glutes", s:40, l:2, k:["Tobillo sobre la rodilla contraria","Inclínate hacia el glúteo de la pierna cruzada"]},
   p_foamisq:{n:"Foam roll: hamstrings", s:40, l:2, k:["Rueda de la rodilla al glúteo","Despacio: 2-3 cm por segundo"]},
   p_foamcua:{n:"Foam roll: quads", s:45, l:2, k:["Apoyado en los antebrazos, abdomen firme","Gira un poco para la parte de fuera"]},
@@ -2008,7 +2008,7 @@ const MOV={
   e_rodpecho:{n:"Double knee-to-chest", s:30, l:1, k:["Abraza las rodillas","Balanceo suave para soltar la lumbar"]},
   h_pasos:{n:"Band shoulder pass-throughs", s:40, l:1, k:["Brazos estirados, manos abiertas","Costillas abajo: no arquees la espalda"]},
   h_pec:{n:"Doorway pec stretch", s:35, l:2, k:["Codo a la altura del hombro","Gira el pecho hacia fuera, suave"]},
-  h_dorsal:{n:"Kneeling bench lat stretch", s:35, l:1, k:["Codos en el banco, manos juntas","Cadera atrás y deja caer el pecho"]},
+  h_dorsal:{n:"Kneeling lat stretch", s:35, l:1, k:["Codos en el borde de la cama, manos juntas","Cadera atrás y deja caer el pecho"]},
   h_foamdor:{n:"Foam roll: lats", s:35, l:2, k:["Rodillo bajo la axila, brazo estirado","Rueda poco y gira el pecho"]},
   r_90:{n:"90/90 breathing", s:60, l:1, k:["Inhala 4\" por la nariz","Exhala lento 6-8\""]},
   // Nuevos (10/12/2026): más variedad de tobillo, cadera y espalda (Shorts de fisios y entrenadores)
@@ -2027,7 +2027,7 @@ const MOV={
   c_aductor:{n:"Adductor rock-backs", s:40, l:2, k:["Una pierna estirada hacia el lado", "Lleva el culo atrás con la espalda recta"]},
   c_shinbox:{n:"Shin box get-ups", s:45, l:1, k:["Desde el 90/90, sube a rodillas (sin manos si puedes)", "Aprieta el glúteo arriba"]},
   c_puente:{n:"Marching glute bridge", s:40, l:1, k:["Cadera arriba y quieta", "Levanta un pie y luego el otro sin girar la cadera"]},
-  c_avion:{n:"Supported hip airplane", s:35, l:2, k:["Apóyate en un rodillo o en la pared", "Abre y cierra la cadera girando la pelvis"]},
+  c_avion:{n:"Supported hip airplane", s:35, l:2, k:["Apóyate en una mesa o en la pared", "Abre y cierra la cadera girando la pelvis"]},
   c_fig4:{n:"Lying figure-four stretch", s:40, l:2, k:["Tobillo sobre la rodilla contraria", "Tira del muslo hacia el pecho"]},
   c_mariposa:{n:"Seated butterfly stretch", s:45, l:1, k:["Plantas juntas, espalda recta", "Inclínate adelante desde la cadera"]},
   c_lagarto:{n:"Lizard pose", s:40, l:2, k:["Pie adelantado por fuera de la mano", "Baja la cadera; codos al suelo si llegas"]},
@@ -2035,12 +2035,12 @@ const MOV={
   e_cobra:{n:"Cobra stretch", s:30, l:1, k:["Empuja con las manos, cadera en el suelo", "Sube despacio y respira arriba"]},
   h_angel:{n:"Wall angels", s:40, l:1, k:["Espalda, cabeza y brazos tocando la pared", "Sube y baja despacio sin despegarte"]},
   h_colgado:{n:"Dead hang", s:30, l:1, k:["Agarre cómodo, hombros relajados", "Respira y deja que se estire la espalda"]},
-  p_pieban:{n:"Standing hamstring stretch on bench", s:35, l:2, k:["Pierna estirada sobre un banco bajo", "Inclínate desde la cadera, espalda recta"]}
+  p_pieban:{n:"Standing hamstring stretch", s:35, l:2, k:["Pierna estirada sobre la cama o una silla", "Inclínate desde la cadera, espalda recta"]}
 };
 // Figura 3D: miniatura fija (lista) y en movimiento (lista y cronómetro). La misma persona y el mismo fondo en todos los ejercicios
 const ES3D=typeof M3!=="undefined", FOTO3={};
 // Vídeos hechos con Blender: docs/mov/ID.mp4 (bucle) e ID.jpg (miniatura), siempre del lado derecho (el izquierdo es el reflejo). Las que faltan usan la figura 3D
-const LAMINA=new Set(["c_avion","c_flexor","c_lagarto","c_mundo","c_rotint","p_isquio"]), lamSrc=id=>`mov/${id}.jpg?v=1`, esIzq=l=>/^izq/.test(l||"");
+const LAMINA=new Set(["c_aductor","c_avion","c_cars","c_fig4","c_flexor","c_lagarto","c_mariposa","c_mundo","c_puente","c_rotint","e_cobra","e_gato","e_libro","e_rodpecho","e_thread","h_angel","h_dorsal","h_pec","p_isquio","p_pieban","r_90","t_circulos","t_gemelo","t_pared","t_soleo"]), lamSrc=id=>`mov/${id}.jpg?v=1`, esIzq=l=>/^izq/.test(l||"");
 function foto3(id,lado,cl=""){ if(LAMINA.has(id)) return `<img alt="" class="lam ${cl} ${esIzq(lado)?"izq":""}" src="${lamSrc(id)}">`; const k=id+(/^izq/.test(lado||"")?"i":"d"); if(ES3D&&M3.hay(id)&&!FOTO3[k]) M3.foto(id,lado,312,264).then(u=>{ FOTO3[k]=u; document.querySelectorAll(`img[data-f3="${k}"]`).forEach(x=>{ x.src=u; x.style.opacity=1; }); }).catch(()=>{});
   return `<img alt="" class="${cl}" data-f3="${k}" ${FOTO3[k]?`src="${FOTO3[k]}"`:`style="opacity:0"`}>`; }
 const movMini=id=>`<button class="movth" data-movvid="${id}" aria-label="Ver el movimiento: ${esc(MOV[id].n)}">${foto3(id)}<span>▶</span></button>`;
@@ -2064,11 +2064,17 @@ const MOV_HUECOS={
   ext:["c_flexor","c_lagarto","c_mundo"],                          // flexores de cadera: se acortan en la bici
   lumbar:["e_gato","e_cobra","c_puente","e_rodpecho"],             // lumbar
   post:["p_isquio","c_fig4","p_pieban","p_foamglu"],               // isquios y glúteo
-  torac:["e_libro","e_thread","e_foamtor","h_angel"],              // espalda alta: acople y brazada
+  hombro:["h_pec","h_dorsal","h_angel"],                           // pecho, hombro y dorsal
+  torac:["e_libro","e_thread"],              // espalda alta: acople y brazada
   rot:["c_rotint","c_cars","c_avion","c_aductor"],                 // rotación y estabilidad de cadera (protege la rodilla)
   pant:["t_soleo","t_gemelo","t_pared","t_escalon"]                // gemelo, sóleo y tobillo: carrera
 };
-const MOV_FIJO8=["ext","lumbar","post"], MOV_FIJO15=["ext","lumbar","post","torac","rot","pant"];
+// Full body toca de todo; Upper y Lower solo su mitad
+const MOV_ZONA={ full:["Full body","cadera, espalda, hombros y piernas"], upper:["Upper","pecho, hombros y espalda"], lower:["Lower","cadera, glúteo, isquios y gemelos"] };
+const movArriba=id=>/^[he]_/.test(id)&&id!=="e_rodpecho"||id==="r_90";
+const enZona=(id,z)=>z==="upper"?movArriba(id):z==="lower"?!movArriba(id):true;
+const MOV_FIJO={ full:["ext","torac","post","hombro","lumbar"], upper:["hombro","torac","lumbar"], lower:["ext","post","rot","pant"] };
+const movDePie=id=>/^t_|^h_(pec|angel)|p_pieban|c_avion/.test(id)&&id!=="t_circulos"?0:1;   // primero de pie y luego en el suelo: menos levantarse
 const MOV_FOCO={
   pierna:{t:"pierna", ids:["p_foamcua","p_foamglu","t_foam","c_fig4","p_foamlat","t_soleo","c_lagarto"]},
   superior:{t:"tren superior", ids:["h_pec","h_dorsal","e_foamtor","h_pasos","h_foamdor","e_libro","h_angel","h_colgado"]},
@@ -2099,28 +2105,29 @@ function focosDia(f){
 function movRecientes(f, dias=2){ const s=new Set(), D=new Date(f+"T12:00:00");
   for(let k=1;k<=dias;k++){ const m=movDe(iso(masDias(D,-k))); if(m&&m.hechos) Object.keys(m.hechos).forEach(id=>s.add(id)); } return s; }
 // Segundos de un ejercicio completo: postura, lado delicado y pausas para colocarse
-function durMov(id){ const e=MOV[id]; return e.s*e.l + (e.l===2&&MOV_LADO()&&/^t_|^c_/.test(id)?Math.round(e.s/2):0) + 5*(e.l-1) + 8; }
-function flujoMov(f, min){
+function durMov(id){ const e=MOV[id]; return e.s*e.l + (e.l===2&&MOV_LADO()&&/^t_|^c_/.test(id)?Math.round(e.s/2):0) + 3*e.l; }
+function flujoMov(f, min, z="full"){
   const focos=focosDia(f), lado=MOV_LADO(), obj=min*60, ids=[], m=movDe(f)||{}, rec=movRecientes(f);
   const n=Math.round(new Date(f+"T12:00:00")/864e5) + 3*(m.var||0);
-  let t=0; const meter=id=>{ if(!id||!MOV[id]||MOV_NO.has(id)||ids.includes(id)||t+durMov(id)>obj+25) return; ids.push(id); t+=durMov(id); };
-  const rota=(lista,k)=>{ const l=lista.filter(id=>MOV[id]); if(!l.length) return []; const o=((n+k)%l.length+l.length)%l.length; return [...l.slice(o),...l.slice(0,o)]; };
+  let t=0; const meter=id=>{ if(!id||!MOV[id]||MOV_NO.has(id)||!enZona(id,z)||ids.includes(id)||t+durMov(id)>obj+25) return; ids.push(id); t+=durMov(id); };
+  const rota=(lista,k)=>{ const l=lista.filter(id=>MOV[id]&&!MOV_NO.has(id)&&enZona(id,z)); if(!l.length) return []; const o=((n+k)%l.length+l.length)%l.length; return [...l.slice(o),...l.slice(0,o)]; };
   const fresco=l=>[...l.filter(id=>!rec.has(id)), ...l.filter(id=>rec.has(id))];   // primero lo que no hiciste ayer ni anteayer
-  (min>=15?MOV_FIJO15:MOV_FIJO8).forEach((h,k)=>meter(fresco(rota(MOV_HUECOS[h],k)).find(id=>!ids.includes(id)&&!MOV_NO.has(id))));
+  if(z==="upper"||min>=15) meter("r_90");   // respiración para acabar
+  [...MOV_FIJO[z],...(z==="full"&&min>=15?["rot","pant"]:[])].forEach((h,k)=>meter(fresco(rota(MOV_HUECOS[h],k)).find(id=>!ids.includes(id))));
   const fl=focos.map((k,j)=>fresco(rota(MOV_FOCO[k].ids, 2*j+1)));
   for(let r=0;r<14;r++) fl.forEach(l=>meter(l[r]));
   Object.keys(MOV_HUECOS).forEach((h,k)=>fresco(rota(MOV_HUECOS[h],k+1)).forEach(meter));   // si sobra tiempo: más cadera y espalda
-  if(min>=15) meter("r_90");
-  ids.sort((a,b)=>movFase(a)-movFase(b));
-  const pasos=[]; ids.forEach(id=>{ const e=MOV[id];
+  ids.sort((a,b)=>(a==="r_90")-(b==="r_90")||movDePie(a)-movDePie(b)||movFase(a)-movFase(b));
+  const rep=[]; for(const id of ids){ if(id==="r_90"||t+durMov(id)>obj+25) continue; if(t>=obj-20) break; rep.push(id); t+=durMov(id); }   // hay pocos: segunda vuelta hasta llegar al tiempo
+  const fin=ids.filter(x=>x==="r_90"), pasos=[]; [...ids.filter(x=>x!=="r_90"),...rep,...fin].forEach(id=>{ const e=MOV[id];
     if(e.l===2){ const extra=lado&&/^t_|^c_/.test(id)?Math.round(e.s/2):0;
       const L=lado==="izq"?["izquierdo","derecho"]:["derecho","izquierdo"];
       pasos.push({id, lado:L[0], s:e.s+extra}, {id, lado:L[1], s:e.s}); }
     else pasos.push({id, s:e.s}); });
-  return {focos, ids, pasos, seg:pasos.reduce((a,p)=>a+p.s,0)};
+  return {focos, ids, rep, z, pasos, seg:pasos.reduce((a,p)=>a+p.s,0)};
 }
 const movDe = f => (REG[f]||{}).movilidad || null;
-function minMov(f){ const x=REG[f]||{}, seg=o=>Object.keys((o&&o.hechos)||{}).reduce((a,id)=>a+(MOV[id]?durMov(id):0),0);
+function minMov(f){ const x=REG[f]||{}, seg=o=>Object.keys((o&&o.hechos)||{}).reduce((a,id)=>a+(MOV[id]?durMov(id)*(+o.hechos[id]||1):0),0);
   return Math.round((seg(x.movilidad)+seg(x.noche))/60); }   // «noche»: los estiramientos de antes de dormir de la versión anterior
 // Reproductor con cronómetro (fuera de #app para que no se borre al repintar)
 let MP=null;
@@ -2129,7 +2136,7 @@ function beep(fr,ms,cuando=0){ try{ const c=MP.ctx||(MP.ctx=new (window.AudioCon
   o.type="sine"; o.frequency.value=fr; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+.04); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.start(t); o.stop(t+d+.02); }catch(_){} }
 const tonoCambio=()=>{ beep(523,350); beep(392,500,.22); }, tonoEmpieza=()=>beep(523,600);   // baja = suelta y cambia · una nota = empieza
 function movStart(f,v){
-  const F=flujoMov(f,v); MP={f, v, F, k:-1, left:8, pausa:false, prep:true, cambio:false};
+  const F=flujoMov(f,v,movZ()); MP={f, v, F, k:-1, left:8, pausa:false, prep:true, cambio:false};
   let el=document.getElementById("movplayer"); if(!el){ el=document.createElement("div"); el.id="movplayer"; document.body.appendChild(el); }
   if(CARDV){ CARDV.o.fin(); CARDV=null; }
   el.innerHTML=`<div class="mp-in"><div id="mptop"></div><div id="mpvid" class="mpvid"></div><div id="mpui"></div></div>`;
@@ -2153,7 +2160,7 @@ function movSaltar(){ const P=MP.F.pasos, n=MP.k<0||MP.cambio?MP.k+1:MP.k; let j
   clearInterval(MP.t); MP.t=setInterval(movTick,1000); movPaint(); }
 function movMarcar(f,id,medio){ if(medio) return; const r=REG[f]||(REG[f]={fecha:f});
   r.movilidad=r.movilidad||{hechos:{}};
-  r.movilidad.hechos=r.movilidad.hechos||{}; r.movilidad.hechos[id]=true; r.movilidad.v=MP?MP.v:r.movilidad.v; r.movilidad.min=minMov(f); saveReg(f); }
+  r.movilidad.hechos=r.movilidad.hechos||{}; { const h=r.movilidad.hechos; h[id]=MP&&MP.F.rep.includes(id)&&h[id]?Math.min(2,+h[id]+1):h[id]||true; } r.movilidad.v=MP?MP.v:r.movilidad.v; if(MP) r.movilidad.zona=MP.F.z; r.movilidad.min=minMov(f); saveReg(f); }
 function movEnd(fin){ if(!MP) return; clearInterval(MP.t); try{ MP.wl&&MP.wl.release(); }catch(_){} if(MP.m3) MP.m3.fin();
   const f=MP.f; MP=null; const el=document.getElementById("movplayer"); if(el) el.remove();
   render(); if(fin){ beep(990,400); toast(`¡Hecho! ${minMov(f)}' de movilidad`); } }
@@ -2162,7 +2169,7 @@ function movPaint(){ const top=document.getElementById("mptop"), ui=document.get
   const tot=col?(MP.k<0?8:MP.pausaDe):p.s, lado=MP.cambio&&P[MP.k].id===id;
   const resta=MP.left+(col?p.s:0)+P.slice(n+1).reduce((t,x,i)=>t+x.s+pausaMov(P[n+i],x),0), pct=Math.max(0,Math.min(100,Math.round((1-resta/segMov(MP.F))*100)));
   if(MP.fig!==id+p.lado){ MP.fig=id+p.lado; if(MP.m3) MP.m3.cargar(id, p.lado); else MP.m3=figura(document.getElementById("mpvid"), id, p.lado, `data-mp="p" aria-label="Pausar o seguir"`); }
-  top.innerHTML=`<div class="muted small" style="text-align:center">Postura ${n+1} de ${P.length} · quedan ${Math.ceil(resta/60)}'</div>
+  top.innerHTML=`<div style="text-align:center;font-size:16px;font-weight:600">Postura ${n+1} de ${P.length} · quedan ${Math.ceil(resta/60)}'</div>
     <div class="bar" style="margin:8px 0 12px"><i style="width:${pct}%"></i></div>`;
   ui.innerHTML=`<div style="text-align:center;margin-top:10px;font-weight:700;color:${col?"var(--amber)":"var(--green)"}">${!col?"Mantén y respira":MP.k<0?"Colócate para empezar":lado?"Cambia de lado":"Cambia de postura"}</div>
     <h2 style="margin:4px 0 2px;text-align:center">${e.n}</h2>
@@ -2246,6 +2253,7 @@ app.addEventListener("click",async e=>{
   if(d.vol){ UI.vol=d.vol; render(); return; }
   if(d.sue){ UI.sue=d.sue; render(); return; }
   if(d.movv){ UI.movV=+d.movv; render(); return; }
+  if(d.movz){ UI.movZ=d.movz; render(); return; }
   if(d.movgo){ movStart(iso(HOYD), minsMov()); return; }
   if(d.sens){ const ff=iso(fecha(i)), gym=(fuerzaDia(i)||{}).id===d.sens, r=gym?tocar(i):(REG[ff]||(REG[ff]={fecha:ff})); r.fbs=r.fbs||{};
     const x=r.fbs[d.sens]=r.fbs[d.sens]||{}, v=+d.v; if(x.sens===v) delete x.sens; else { x.sens=v; if(gym) r.terminada=true; }
