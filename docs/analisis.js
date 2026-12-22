@@ -53,12 +53,26 @@ function botonAna(a){ if(!ANALIZABLE(a)) return ""; const x=ANA[a.id], hay=anaLi
 function barraAna(k,titulo,v,max,txt,a,b){
   return `<div class="barra ${v?"":"vacia"}" style="margin-top:14px"><div class="row between"><label class="f" style="margin:0">${titulo}</label><b class="barra-v">${v?v+" · "+txt[v]:"sin marcar"}</b></div>
     <input type="range" min="1" max="${max}" step="1" value="${v||Math.ceil(max/2)}" data-an="${k}" aria-label="${titulo}"><div class="row between muted small"><span>1 · ${a}</span><span>${max} · ${b}</span></div></div>`; }
+const VERED={forma:["💪","Señales de buena forma"],normal:["✅","Dentro de lo normal"],fatiga:["🔋","Señales de fatiga"],calor:["🥵","Efecto del calor"],mezcla:["⚖️","Señales mezcladas"],sin_datos:["📊","Faltan datos para decidir"]};
+// Cuentas hechas por el programa (no por Claude): mismo ritmo o vatios, sesiones parecidas, fatiga y carga
+function vCalculos(c){
+  if(!c) return ""; const fe=f=>new Date(f+"T00:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}), F=c.a_esfuerzo_fijo||[], w=F[0]&&F[0].w!=null, S=c.series_parecidas||[], P=c.continuos_parecidos||[], K=c.carga, f=c.fatiga, sw=S[0]&&S[0].w!=null;
+  const med=(c.cambio_medio||{}).cambio_fc, r=med==null?null:Math.round(med);
+  return `${F.length?plegado(w?"Pulso a los mismos vatios":"Pulso al mismo ritmo",`${r==null?"":`<p class="small">${r<=-3?`Vas con <b>${-r} pulsaciones menos</b> que en tus últimos días ${w?"a los mismos vatios":"al mismo ritmo"}: buena señal.`:r>=3?`Vas con <b>${r} pulsaciones más</b> que en tus últimos días ${w?"a los mismos vatios":"al mismo ritmo"}.`:`Tu pulso es <b>casi igual</b> que en tus últimos días ${w?"a los mismos vatios":"al mismo ritmo"}.`}</p>`}`
+      +tabla(F,[[w?"W":"/km",y=>w?y.w:relojS(y.ritmo_s)],["Hoy",y=>y.fc],["Antes",y=>y.fc_antes],["Cambio",y=>signo(y.cambio_fc)||"0"],["Cad.",y=>signo(y.cambio_cad)],["Contacto",y=>signo(y.cambio_contacto_pct,0," %")],["Rebote",y=>signo(y.cambio_rebote_pct,0," %")],["Días",y=>y.sesiones]])+`<p class="muted small">«Antes»: lo habitual en hasta 5 entrenos de los últimos 4 meses${w?" con el mismo aparato":""}.</p>`,true):""}
+    ${S.length>1?plegado("Series parecidas",tabla(S,[["Día",y=>fe(y.fecha)],["Series",y=>`${y.n}×${relojS(y.s_media)}`],[sw?"W":"/km",y=>sw?y.w:y.ritmo_s&&relojS(y.ritmo_s)],["Pulso",y=>y.fc],["Deriva",y=>signo(y.deriva_fc)]])):""}
+    ${P.length?plegado("Entrenos continuos parecidos",tabla(P,[["Día",y=>fe(y.fecha)],["/km",y=>y.ritmo_s&&relojS(y.ritmo_s)],["W norm.",y=>y.np],["Pulso",y=>y.fc&&Math.round(y.fc)],["Desacople",y=>signo(y.desacople_pct,1," %")]])):""}
+    ${f?plegado(`Señales de fatiga · ${f.presentes} de ${f.marcadores.length}`,f.marcadores.map(y=>`<div class="row between small" style="gap:10px;margin:7px 0"><span>${y.si?"⚠️":"✓"} ${esc(y.nombre)}</span><b>${esc(String(y.valor).replace(".",",").replace(/^-/,"−"))}</b></div>`).join("")+`<p class="muted small">1 o 2: vigilar. 3 o más: fatiga, toca aflojar 2 o 3 días.</p>`):""}
+    ${K?plegado("Cómo llegabas",[["Forma (42 días)",K.forma_ctl],["Fatiga (7 días)",K.fatiga_atl],["Frescura",signo(K.frescura_tsb)||"0"],["Días duros de los últimos 5",K.dias_duros_de_los_ultimos_5],["Km corriendo esa semana",`${nES(K.km_corriendo_semana,1)} de ${K.tope_km}`]].map(([n,v])=>`<div class="row between small" style="gap:10px;margin:7px 0"><span>${n}</span><b>${v}</b></div>`).join("")+`<p class="muted small">Frescura en negativo: llegabas con cansancio. En positivo: con descanso.</p>`):""}`;
+}
 function vResultado(x){
   const r=x.resultado, T=TEND[(r.tendencia||{}).estado]||TEND.sin_datos, lista=(ico,t,l)=>(l||[]).length?`<div style="margin-top:14px"><b>${ico} ${t}</b><ul class="ana">${l.map(y=>`<li>${esc(y)}</li>`).join("")}</ul></div>`:"";
   return `<div class="card nota"><div class="muted small">Análisis de Claude</div><h3 style="margin-top:2px">${esc(r.titular)}</h3><p>${esc(r.resumen)}</p>
+    ${r.veredicto?`<div style="margin-top:14px"><b>${(VERED[r.veredicto.estado]||VERED.sin_datos).join(" ")}</b><p>${esc(r.veredicto.texto)}</p></div>`:""}
     ${lista("✅","Ha ido bien",r.bien)}${lista("⚠️","A mejorar",r.mejorar)}${lista("🔍","Para revisar",r.revisar)}
     <div style="margin-top:14px"><b>${T[0]} ${T[1]}</b><p>${esc((r.tendencia||{}).texto)}</p></div>
     ${(r.detalles||[]).length?`<div style="margin-top:14px"><b>🔍 A fondo</b>${r.detalles.map((y,k)=>`<details class="explica" ${k?"":"open"}><summary>${esc(y.tema)}</summary><p>${esc(y.texto)}</p></details>`).join("")}</div>`:""}
+    ${r.calculos&&Object.keys(r.calculos).length?`<div style="margin-top:14px"><b>📏 Comparado con tus otros días</b>${vCalculos(r.calculos)}</div>`:""}
     <div style="margin-top:14px"><b>👉 Y ahora</b><p>${esc(r.siguiente)}</p></div>
     ${r.pregunta?`<div style="margin-top:14px"><b>💬 Claude te pregunta</b><p>${esc(r.pregunta)}</p><p class="muted small">Contesta abajo o añádelo a tu comentario y vuelve a analizar.</p></div>`:""}</div>`; }
 function vActividad(){
@@ -75,7 +89,7 @@ function vActividad(){
   ${pend||!ANALIZABLE(a)?"":`<div class="card"><h3>${hay?"Tu valoración":"¿Cómo ha ido?"}</h3>
     ${barraAna("sens","¿Cómo te has sentido?",p.sens,5,SENT,"fatal","muy bien")}${barraAna("rpe","¿Cómo de duro ha sido?",p.rpe?Math.round(p.rpe):null,10,ESF,"muy suave","al máximo")}
     <label class="f" style="margin-top:14px">Comentario (opcional)</label><textarea data-an="com" maxlength="1500" placeholder="Sensaciones, rodilla, calor, si ibas en grupo, qué comiste…">${esc(p.com||"")}</textarea>
-    ${!hay||cambia||err||!x.resultado.detalles?`<button class="btn" style="margin-top:12px" data-anago="1" ${UI.anaEnvia?"disabled":""}>${UI.anaEnvia?"Enviando…":hay?"🧠 Volver a analizar":"🧠 Analizar"}</button>`:""}</div>`}
+    ${!hay||cambia||err||!x.resultado.veredicto?`<button class="btn" style="margin-top:12px" data-anago="1" ${UI.anaEnvia?"disabled":""}>${UI.anaEnvia?"Enviando…":hay?"🧠 Volver a analizar":"🧠 Analizar"}</button>`:""}</div>`}
   ${hay?`<div class="card"><h3>💬 Pregúntale al coach</h3>
     ${(x.preguntas||[]).map(q=>`<div class="bit"><b>${esc(q.q)}</b><div class="${(x.respuestas||{})[q.t]?"":"muted small"}">${(x.respuestas||{})[q.t]?parrafos(x.respuestas[q.t]):"⏳ Pendiente de respuesta"}</div></div>`).join("")}
     <textarea id="ana-preg" maxlength="800" placeholder="Ej.: ¿por qué subió tanto el pulso al final?" style="margin-top:8px">${esc(UI.anaPreg||"")}</textarea>

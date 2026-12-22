@@ -278,8 +278,8 @@ nav button.on{color:var(--accent)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <!-- al cambiar estos dos archivos, sube el número: así el móvil no usa una copia vieja -->
 <script src="plan-triatlon.js?v=7"></script>
-<script src="analisis.js?v=2"></script>
-<script src="completo.js?v=1"></script>
+<script src="analisis.js?v=3"></script>
+<script src="completo.js?v=2"></script>
 <script src="inicio.js?v=1"></script>
 <script>
 /* =====================================================================
@@ -298,7 +298,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="10";   // la misma que en version.json
+const VERSION="11";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
