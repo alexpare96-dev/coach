@@ -7,8 +7,12 @@ vatios: "kickr" (rodillo) o "sram" (potenciómetro). No son comparables entre s�
 import datetime as dt
 import os
 
+import detalle
+
 API = "https://intervals.icu/api/v1/athlete/0"
 DIAS = 45
+ACT = "https://intervals.icu/api/v1/activity"
+MAX_DETALLES = 250  # por ejecución; lo que falte entra en la siguiente
 DIAS_PRIMERA = 400  # la primera vez, un año largo: así funcionan las vistas de 6 y 12 meses
 
 
@@ -74,8 +78,28 @@ def fila_descanso(d):
             "vfc": d.get("hrv"), "fc_reposo": d.get("restingHR"), "raw": {}}
 
 
+def poner_detalle(actividades, filas, hechos, perf, pedir_act):
+    """Añade raw.detalle a cada bici, carrera y natación. Si una falla, se reintenta en la próxima sincronización."""
+    nuevos = 0
+    for a, f in sorted(zip(actividades, filas), key=lambda x: x[1]["fecha"], reverse=True):
+        d = hechos.get(f["id"])
+        if deporte(a) not in ("Ride", "Run", "Swim"):
+            continue
+        if not (d and d.get("v") == detalle.VERSION and d.get("dur") == a.get("moving_time")) and nuevos < MAX_DETALLES:
+            try:
+                tramos = pedir_act(a["id"], "intervals").get("icu_intervals")
+                canales = {c["type"]: c["data"] for c in pedir_act(a["id"], f"streams.json?types={detalle.CANALES}")}
+                d = detalle.calcular(a, deporte(a), tramos, canales, perf.get("ftp"), perf.get("zonasFC"))
+                nuevos += 1
+            except Exception as e:  # sin nombres ni datos: los registros de GitHub son públicos
+                print(f"  un detalle no se pudo calcular ({type(e).__name__})")
+        if d:
+            f["raw"]["detalle"] = d
+    return nuevos
+
+
 def main():
-    from comun import URL, _cab, ahora, comprobar_entorno, guardar, leer, peticion, usuario_por_email
+    from comun import URL, _cab, ahora, comprobar_entorno, guardar, leer, perfil, peticion, usuario_por_email
     comprobar_entorno("INTERVALS_API_KEY", "COACH_EMAIL")
     u = usuario_por_email(os.environ["COACH_EMAIL"])
     if not u:
@@ -91,15 +115,26 @@ def main():
         r.raise_for_status()
         return r.json()
 
+    def pedir_act(ident, que):
+        r = peticion("GET", f"{ACT}/{ident}/{que}", auth=("API_KEY", os.environ["INTERVALS_API_KEY"]))
+        r.raise_for_status()
+        return r.json()
+
     noches = [f for f in map(fila_descanso, pedir("wellness")) if f]
     todas = pedir("activities")
-    acts = [fila_actividad(a) for a in sin_duplicados(todas)]
+    unicas = sin_duplicados(todas)
+    acts = [fila_actividad(a) for a in unicas]
+    # El detalle se calcula una vez por entreno y se conserva (guardar reemplaza todo raw)
+    desde = (hoy - dt.timedelta(days=DIAS_PRIMERA + 5)).isoformat()
+    hechos = {f["id"]: f["d"] for f in leer(
+        "actividades", f"user_id=eq.{u['id']}&fecha=gte.{desde}&select=id,d:raw->detalle&raw->detalle=not.is.null")}
+    nuevos = poner_detalle(unicas, acts, hechos, perfil(u["id"]), pedir_act)
     guardar("oura_diario", [{**f, "user_id": u["id"], "actualizado": ahora()} for f in noches], "user_id,fecha")
     guardar("actividades", [{**f, "user_id": u["id"]} for f in acts], "user_id,id")
     # Una copia que ya se guardó otro día puede perder ahora (p. ej. llega después la de Zwift): se retira
     for i in copias(todas, acts):
         peticion("DELETE", f"{URL}/rest/v1/actividades?user_id=eq.{u['id']}&id=eq.{i}", headers=_cab()).raise_for_status()
-    print(f"Garmin ✓ {len(noches)} noches, {len(acts)} actividades")
+    print(f"Garmin ✓ {len(noches)} noches, {len(acts)} actividades, {nuevos} detalles nuevos")
 
 
 if __name__ == "__main__":
