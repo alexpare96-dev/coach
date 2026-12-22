@@ -1,8 +1,8 @@
-"""Manda los entrenos de bici planificados a intervals.icu, que los pasa a Garmin (Edge).
+"""Manda los entrenos de carrera y natación planificados a intervals.icu, que los pasa a Garmin.
 
 Variables: SUPABASE_URL, SUPABASE_SERVICE_KEY, INTERVALS_API_KEY, COACH_EMAIL
-La web guarda en la tabla "planificados" la bici de hoy y los próximos 7 días (ya ajustada
-por el semáforo). Aquí se crean/actualizan/borran los eventos en el calendario de intervals.icu.
+La web guarda en la tabla "planificados" la carrera y la natación de hoy y los próximos 7 días (ya ajustadas
+por el semáforo). La bici no se envía: se elige en Rouvy. Aquí se crean/actualizan/borran los eventos en el calendario de intervals.icu.
 Cada evento lleva external_id "coach-AAAA-MM-DD" para reconocer los nuestros.
 """
 import datetime as dt
@@ -20,16 +20,19 @@ def auth():
 
 def limpio(nombre):
     # Sin números ni símbolos que el lector de intervals.icu pueda confundir con duraciones o vatios
-    return re.sub(r"\s+", " ", re.sub(r"[\d%+×]", "", nombre or "")).strip(" ·-") or "Bloque"
+    n = re.sub(r"\bZ\d\b", "", nombre or "")
+    n = re.sub(r"\s+", " ", re.sub(r"[\d%+×]", "", n)).strip(" ·-") or "Bloque"
+    return n[0].upper() + n[1:]
 
 
 def dur(m):
-    """Duración en el formato de intervals.icu: 30s, 8m…"""
-    m = float(m)
-    return f"{round(m * 60)}s" if m < 1 else f"{m:g}m"
+    """Duración en el formato de intervals.icu (30s, 8m, 1m30s). No entiende decimales como 1.5m."""
+    mi, s = divmod(round(float(m) * 60), 60)
+    return (f"{mi}m" if mi else "") + (f"{s}s" if s or not mi else "")
 
 
 CORRER = ("r1", "brk", "lr")
+NADAR = ("na", "nb")
 
 
 def lthr_carrera():
@@ -39,6 +42,26 @@ def lthr_carrera():
     return next((s.get("lthr") for s in r.json().get("sportSettings") or [] if "Run" in (s.get("types") or [])), None)
 
 
+def metros(m):
+    return f"{m / 1000:g}km" if m >= 1000 and m % 100 == 0 else f"{m}mtr"
+
+
+def texto_nado(tramos, nota):
+    """Natación en metros, con ritmo por 100 m y descansos (- Ritmo 100mtr 2:00/100m-2:10/100m Pace)."""
+    def ritmo(s):
+        return f"{s // 60}:{s % 60:02d}/100m"
+    lineas = [nota, ""] if nota else []
+    for i, p in enumerate(tramos):
+        obj = f" {ritmo(p['lo'])}-{ritmo(p['hi'])} Pace" if p.get("lo") else ""
+        tipo = "warmup" if i == 0 and len(tramos) > 1 else "cooldown" if i and i == len(tramos) - 1 else "interval" if obj else "active"
+        paso = f"- {limpio(p.get('n'))} {p['m']}mtr{obj} intensity={tipo}"
+        if p.get("reps", 1) > 1:
+            lineas += ["", f"{p['reps']}x", paso] + ([f"- Descanso {p['des']}s intensity=rest"] if p.get("des") else []) + [""]
+        else:
+            lineas.append(paso)
+    return "\n".join(lineas).strip() + "\n"
+
+
 def texto_entreno(pasos, lthr, nota):
     """Bici en vatios absolutos (- Nombre 12m 203-210w); carrera en % del pulso umbral (- Nombre 10m 95-100% LTHR)."""
     def rango(lo, hi):
@@ -46,12 +69,14 @@ def texto_entreno(pasos, lthr, nota):
             lo, hi = round(lo / lthr * 100), round(hi / lthr * 100)
         return (f"{lo}" if lo == hi else f"{lo}-{hi}") + ("% LTHR" if lthr else "w")
     lineas = [nota, ""] if nota else []
-    for p in pasos:
-        paso = f"- {limpio(p.get('n'))} {dur(p['min'])} {rango(p['lo'], p['hi'])}"
+    for i, p in enumerate(pasos):
+        suave = p.get("z", 0) <= 2
+        tipo = "warmup" if i == 0 and len(pasos) > 1 and suave else "cooldown" if i and i == len(pasos) - 1 and suave else "interval" if p.get("z", 0) >= 3 else "active"
+        paso = f"- {limpio(p.get('n'))} {metros(p['m']) if p.get('m') else dur(p['min'])} {rango(p['lo'], p['hi'])} intensity={tipo}"
         if p.get("reps", 1) > 1:
             lineas += ["", f"{p['reps']}x", paso]
             if p.get("rec"):
-                lineas.append(f"- Recupera {dur(p['rec'])} " + (rango(120, 155) if lthr else rango(p["recW"], p["recW"])))
+                lineas.append(f"- Recupera {dur(p['rec'])} " + (rango(120, 155) if lthr else rango(p["recW"], p["recW"])) + " intensity=recovery")
             lineas.append("")
         else:
             lineas.append(paso)
@@ -86,16 +111,16 @@ def main():
                 peticion("DELETE", f"{API}/events/{existente['id']}", auth=auth()).raise_for_status()
                 print(f"Intervals 🗑  {ext}: ya no toca, borrado")
             return True
-        corre = w["sesion"] in CORRER
+        corre, nada = w["sesion"] in CORRER, w["sesion"] in NADAR
         if corre and not lthr:
             print(f"Intervals ✗ {ext}: falta el pulso umbral de carrera en intervals.icu")
             return False
         ev = {
             "category": "WORKOUT",
-            "type": "Run" if corre else "VirtualRide" if w["sesion"] in ("s1", "s2") else "Ride",
+            "type": "Run" if corre else "Swim" if nada else "VirtualRide" if w["sesion"] in ("s1", "s2") else "Ride",
             "start_date_local": f"{fecha}T00:00:00",
             "name": w["titulo"],
-            "description": texto_entreno(w["pasos"], lthr if corre else None, nota),
+            "description": texto_nado(w["pasos"], nota) if nada else texto_entreno(w["pasos"], lthr if corre else None, nota),
             "external_id": ext,
         }
         if w.get("dur_min"):
@@ -112,7 +137,7 @@ def main():
 
     for f in filas:
         principal = f if f.get("sesion") else None
-        extra = f.get("extra")  # segunda sesión del día (p. ej. rodillo Z2 opcional)
+        extra = f.get("extra")  # segunda sesión del día
         if extra:
             extra = {**extra, "ftp": f.get("ftp")}
         ok1 = evento(f"coach-{f['fecha']}", f["fecha"], principal, f.get("descripcion"))
