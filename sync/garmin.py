@@ -182,6 +182,11 @@ def main():
         if any(misma_sesion(h, a) for a in unicas):
             peticion("DELETE", f"{URL}/rest/v1/actividades?user_id=eq.{u['id']}&id=eq.{v['id']}", headers=_cab()).raise_for_status()
     print(f"Garmin ✓ {len(noches)} noches, {len(acts)} actividades, {nuevos} detalles nuevos, {len(extra)} días con datos extra")
+    try:   # el entreno entero (segundo a segundo y .fit original); si falla, lo demás ya está guardado
+        import completo
+        completo.main()
+    except Exception as e:
+        print(f"Entrenos completos: no se pudo ({type(e).__name__})")
 
 
 if __name__ == "__main__":
