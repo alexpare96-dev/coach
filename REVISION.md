@@ -39,7 +39,7 @@ Los datos personales NO están en este repositorio: se leen de Supabase con `syn
 ## Atleta de triatlón: reglas fijas
 - Reto: Ironman 70.3 Mallorca, 8 de mayo de 2027. Sin tiempo objetivo: se fija con los tests. El plan empieza el 11 de enero; antes, todo es opcional.
 - Entre semana: gimnasio, yoga y natación por la mañana; bici y carrera por la tarde. Fin de semana: bici y carrera por la mañana. Máximo 3 días dobles.
-- Carrera: tope de 30 km por semana con el brick. Umbral a ~170 ppm, techo 178. Rodilla por encima de 2/10: parar.
+- Carrera: tope de 30 km por semana con el brick. Umbral a ~170 ppm, techo 178. Rodilla en 2/5 o más: parar.
 - No juntar dos días duros. Si hay que quitar algo, se salva por este orden: carrera de umbral, brick, VO2, natación, sweet spot, gimnasio.
 - Vatios del rodillo (Kickr) y de la calle (SRAM, ~18 W más) no se comparan entre sí.
 - Lee `registros[].datos.fbs` (`sens` 1 fatal a 5 muy bien, RPE y comentario de cada entreno; las claves `act-…` son actividades de Garmin fuera del plan) y `noche` (estiramientos).
