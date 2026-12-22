@@ -171,10 +171,6 @@ function vsCarrera(s,a){
     <tr><td>Distancia</td><td class="muted">${kmTxt(pk)} km</td><td>${kmTxt(km)} km</td></tr>${seg?`<tr><td>Ritmo medio</td><td class="muted">—</td><td>${ritmoTxt(seg)}/km</td></tr>`:""}
     ${fc?`<tr><td>Pulso medio</td><td class="muted">${suave?"≤ "+techo:"—"}</td><td>${Math.round(fc)} ppm</td></tr>`:""}</table><div style="margin-top:6px">${v.join("<br>")||`<b class="ok">✅ Según lo previsto.</b>`}</div></div>${vDetalle(a)}`;
 }
-function vTope(L){ const k=kmSemana(L), T=TOPE(), p=x=>Math.min(100,x/T*100);
-  return `<div class="card"><div class="row between"><b>🏃 Carrera esta semana</b><span>${kmTxt(k.hecho)} de ${T} km</span></div>
-    <div class="bar" style="margin-top:8px"><i style="width:${p(k.hecho)}%;${k.hecho>T?"background:var(--red)":k.hecho>=T-5?"background:var(--amber)":""}"></i></div>
-    <div class="muted small" style="margin-top:4px">${k.hecho>T?"Por encima de tu tope: no corras más esta semana.":k.queda<.05&&diaLibre(L)?"Vas por tu cuenta. Este es tu tope semanal, para cuidar la rodilla.":`Quedan ${kmTxt(k.queda)} km previstos. Total: ${kmTxt(k.total)} km, con el brick.`}</div></div>`; }
 /* ---- qué tal ha ido: un toque por entreno (también los que no estaban en el plan); RPE y comentario, opcionales ---- */
 const SENS=[["😫","Fatal"],["😕","Flojo"],["😐","Normal"],["🙂","Bien"],["💪","Muy bien"]];
 const rpeFb = x => num((x||{}).rpe) ?? ({1:9.5,2:9,3:8,4:8,5:7}[(x||{}).sens] ?? null);   // sin RPE escrito, se estima con la cara
@@ -238,10 +234,11 @@ function vExtras(acts, lista, f, r){
 }
 function vPreguntas(){
   const todas=Object.values(REG).flatMap(r=>r.preguntas||[]).sort((a,b)=>a.t<b.t?1:-1).slice(0,4), R=A.respuestas||{};
-  return `<div class="card"><h3>💬 Pregunta a tu coach</h3>
+  const u=todas[0], rec=u&&(Date.now()-new Date(u.t))<2*864e5;
+  return plegable("preg","💬 Pregunta a tu coach",rec?(R[u.t]?"Tienes una respuesta":"Pendiente de respuesta"):"",`
     <textarea id="preg" placeholder="Ej.: mañana tengo cena, ¿muevo las series?" style="margin-top:8px">${esc(UI.preg)}</textarea>
     <button class="btn small" id="enviar-preg" style="margin-top:8px">Enviar</button>
-    ${todas.map(q=>`<div class="bit"><b>${esc(q.q)}</b><div class="${R[q.t]?"":"muted small"}">${R[q.t]?esc(R[q.t]):"⏳ Pendiente de respuesta"}</div></div>`).join("")}</div>`;
+    ${todas.map(q=>`<div class="bit"><b>${esc(q.q)}</b><div class="${R[q.t]?"":"muted small"}">${R[q.t]?esc(R[q.t]):"⏳ Pendiente de respuesta"}</div></div>`).join("")}`,!!UI.preg||!!(rec&&R[u.t]));
 }
 
 /* ---- movilidad: fuera lo que dobla o retuerce la rodilla a fondo ---- */

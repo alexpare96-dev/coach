@@ -15,13 +15,13 @@ const TONO=["good","mid","bad"];
 function estadoDia(i){
   const D=fecha(i), f=iso(D), u=ultimaNoche(D), hoy=!!u&&u.k===0, hv=vfcEstado(D), rp=reposoEstado(D), s=suenoDe(f), t=FRESC(f), T=[], frase=[];
   // Cada dato: valor, palabra y tono. Los de otra noche se enseñan sin valorarlos.
-  if(s.m!=null){ const n=s.m<6?2:s.m<7?1:0; T.push([hMin(s.m),"Sueño",["bien","algo justo","poco"][n],TONO[n]]); frase.push(["has dormido bien","has dormido algo justo","has dormido poco"][n]); }
+  if(s.m!=null){ const n=s.m<6?2:s.m<7?1:0; T.push([hMin(s.m),"Sueño",["bien","algo justo","poco"][n],TONO[n]]); frase.push([["has dormido bien","has dormido algo justo","has dormido poco"][n],n]); }
   else T.push([u&&u.o.sueno_horas!=null?hMin(+u.o.sueno_horas):"–","Sueño","",""]);
-  if(hv){ const n=hv.z>=-.5?0:hv.z>=-1.5?1:2; T.push([hv.v7,"HRV 7 días",[hv.z>1?"alta":"normal","algo baja","muy baja"][n],TONO[n]]); frase.push([`tu HRV está ${hv.z>1?"por encima de lo normal":"en lo normal"}`,"tu HRV está algo baja","tu HRV está muy baja"][n]); }
+  if(hv){ const n=hv.z>=-.5?0:hv.z>=-1.5?1:2; T.push([hv.v7,"HRV 7 días",[hv.z>1?"alta":"normal","algo baja","muy baja"][n],TONO[n]]); frase.push([[`tu HRV está ${hv.z>1?"por encima de lo normal":"en lo normal"}`,"tu HRV está algo baja","tu HRV está muy baja"][n],n]); }
   else T.push([u&&u.o.vfc!=null?Math.round(u.o.vfc):"–","HRV","",""]);
-  if(rp&&rp.dif!=null){ const n=rp.dif>=5?2:rp.dif>=3?1:0; T.push([Math.round(rp.v),"Pulso",["normal","algo alto","alto"][n],TONO[n]]); if(n) frase.push(`tu pulso en reposo está ${["","algo alto","alto"][n]}`); }
+  if(rp&&rp.dif!=null){ const n=rp.dif>=5?2:rp.dif>=3?1:0; T.push([Math.round(rp.v),"Pulso",["normal","algo alto","alto"][n],TONO[n]]); if(n) frase.push([`tu pulso en reposo está ${["","algo alto","alto"][n]}`,n]); }
   else T.push([rp?Math.round(rp.v):u&&u.o.fc_reposo?Math.round(u.o.fc_reposo):"–","Pulso","",""]);
-  if(t!=null&&ACT.length){ const n=t>=-10?0:t>=-30?1:2; T.push([sig(t),"Frescura",[t>5?"alta":"equilibrada","cargando","muy baja"][n],TONO[n]]); frase.push([t>5?"llegas sin fatiga acumulada":"entrenas y recuperas a la par","acumulas algo de carga","acumulas demasiada fatiga"][n]); }
+  if(t!=null&&ACT.length){ const n=t>=-10?0:t>=-30?1:2; T.push([sig(t),"Frescura",[t>5?"alta":"equilibrada","cargando","muy baja"][n],TONO[n]]); frase.push([[t>5?"llegas sin fatiga acumulada":"entrenas y recuperas a la par","acumulas algo de carga","acumulas demasiada fatiga"][n],n]); }
   else T.push(["–","Frescura","",""]);
   return {T, frase, hoy, u};
 }
@@ -33,12 +33,16 @@ function vEstado(i, lista, sem, malo, acts){
   const tit=malo?"Hoy toca curarte":["Estás bien para entrenar","Entrena, pero afloja un poco","Hoy toca recuperar"][n];
   const viejo=E&&!E.hoy, noche=viejo&&E.u?new Date(E.u.f+"T00:00:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}):"";
   const toca=lista.length?lista.map(x=>`<div class="toca"><span>${x.ico}</span><span class="tx"><b>${x.titulo}</b><span class="muted small">${[x.momento==="mañana"?"Mañana":x.momento?"Tarde":"",x.dur?x.dur+"'":"",x.opcional?"opcional":""].filter(Boolean).join(" · ")}</span></span>${hechaSes(f,x)?`<b class="hecho-ok">✓ Hecho</b>`:""}</div>`).join("")
-    :`<div class="toca"><span>😴</span><span class="tx"><b>Día libre, no toca entreno</b><span class="muted small">Haz lo que quieras${diaLibre(fecha(i))?". Tu plan empieza el 11 de enero":""}.</span></span></div>`;
+    :`<div class="toca"><span>😴</span><span class="tx"><b>Día libre, no toca entreno</b><span class="muted small">${n===2?"Descansa o haz algo de movilidad":"Haz lo que quieras"}${diaLibre(fecha(i))?". Tu plan empieza el 11 de enero":""}.</span></span></div>`;
   const hechas=lista.length?[]:acts.filter(a=>a.duracion_s);
+  // Una sola frase: si hay que aflojar, solo lo que manda; el resto, en «Por qué»
+  const mal=E?E.frase.filter(x=>x[1]):[], por=sem.motivos.filter(m=>!/^Sin HRV|^Según tu check-in/.test(m)&&(!/^HRV/.test(m)||/por debajo/.test(m))).map(m=>mayus(esc(m))).join("<br>");
+  const clave1=!E?"":malo?"Descansa: hoy no hay entreno.":sem.parar?"Rodilla por encima de 2: hoy no se entrena.":!n?(E.frase.length?mayus(unir(E.frase.slice(0,2).map(x=>x[0])))+".":"Rellena el check-in para afinar cómo estás.")
+    :sem.sint&&sem.sint.nivel===2?"Tus últimas noches se salen de lo normal: puedes estar incubando algo.":mal.length?mayus(unir(mal.map(x=>x[0])))+".":sem.motivos.length?mayus(esc(sem.motivos[sem.motivos.length-1]))+".":"";
   return `<div class="card estado ${futuro?"":["verde","ambar","rojo"][n]}">
     ${futuro?"":`<div class="luz"><i></i><h3>${tit}</h3></div>
-    <p class="small" style="margin:6px 0 0">${E.frase.length?mayus(unir(E.frase))+".":"Rellena el check-in para afinar cómo estás."}</p>
-    ${n?`<p class="small muted" style="margin:6px 0 0"><b>Por qué:</b> ${sem.motivos.filter(m=>!/^Sin HRV|^Según tu check-in/.test(m)&&(!/^HRV/.test(m)||/por debajo/.test(m))).map(esc).join(" · ")||"estás de baja"}</p>`:""}
+    <p style="margin:6px 0 0">${clave1}</p>
+    ${n&&por?`<details class="explica" data-ab="por" style="margin-top:6px" ${UI.ab.por?"open":""}><summary>Por qué</summary><p class="small muted">${por}</p></details>`:""}
     <div class="grid4" style="margin-top:12px">${E.T.map(([v,k,p,c])=>`<div class="stat"><b>${v}</b><span>${k}</span>${p?`<em class="${c}">${p}</em>`:""}</div>`).join("")}</div>
     ${viejo?`<p class="muted small" style="margin:8px 0 0">${E.u?`El reloj no ha enviado la última noche: sueño, HRV y pulso son del ${noche} y no cuentan para hoy.`:"Sin noches recientes en Garmin."} Duerme con el reloj y abre Garmin Connect por la mañana.</p>`:""}`}
     <div class="tocan"><div class="muted small">${i===HOY?"Hoy te toca":"Te toca"}</div>${toca}
@@ -50,17 +54,18 @@ function vCheckin(i,f,c){
   if(i>HOY) return "";
   const y=num(c.sueno), hecho=y!=null&&c.piernas&&c.rodilla!=null;
   if(hecho&&!UI.ck) return `<div class="card row between" style="gap:10px"><span><b>✓ Check-in hecho</b><br><span class="muted small">Sueño ${hMin(y)} · piernas ${6-c.piernas}/5 · rodilla ${c.rodilla}/10</span></span><button class="btn ghost small" data-ck="1">Cambiar</button></div>`;
-  return `<div class="card"><div class="row between"><h3>¿Cómo estás ${i===HOY?"hoy":"el "+DIAS[i].toLowerCase()}?</h3>${hecho?`<button class="btn ghost small" data-ck="0">Listo</button>`:""}</div>
+  if(!hecho&&!UI.ck&&y==null&&!c.piernas&&c.rodilla==null) return `<div class="card row between" style="gap:10px"><span><b>¿Cómo estás ${i===HOY?"hoy":"el "+diaLargo(i)}?</b><br><span class="muted small">Sueño, piernas y rodilla</span></span><button class="btn small" data-ck="1">Check-in</button></div>`;
+  return `<div class="card"><div class="row between"><h3>¿Cómo estás ${i===HOY?"hoy":"el "+diaLargo(i)}?</h3>${hecho?`<button class="btn ghost small" data-ck="0">Listo</button>`:""}</div>
     <p class="muted small" style="margin:4px 0 0">Ajusta tu estado y, si hace falta, el entreno del día.</p>${escalas(c)}</div>`;
 }
 
 function vResumenDia(lista, r, f){
   const fb=r.feedback, fin=lista.some(x=>x.tipo==="fuerza")&&!r.terminada, ops=lista.length?[["menos","Menos"],["plan","Según plan"],["mas","Más duro"]]:[["menos","Suave"],["plan","Normal"],["mas","Muy duro"]];
-  return `<div class="card"><div class="row between"><h3>📝 Resumen del día</h3>${fb?`<span class="small" style="color:var(--green)">✓ Guardado</span>`:""}</div>
+  return plegable("res"+f,"📝 Resumen del día",fb?"✓ Guardado":"Cómo ha ido y comentario",`
     <div class="seg" style="margin-top:10px">${ops.map(([k,t])=>`<button data-cu="${k}" class="${(fb&&fb.cumpl||"plan")===k?"on":""}">${t}</button>`).join("")}</div>
     <textarea id="com" style="margin-top:10px" placeholder="Comentario: sensaciones, molestias, cansancio…">${esc(fb?fb.com:"")}</textarea>
     <button class="btn" style="margin-top:10px" id="guardar">${fin?"Guardar y terminar sesión":fb?"Actualizar":"Guardar"}</button>
-    <p class="muted small" style="margin:8px 0 0">Si marcas ${lista.length?"«Más duro»":"«Muy duro»"} o hablas de dolor o mucho cansancio, mañana se afloja solo. Claude también lo lee al analizar tus entrenos.</p></div>`;
+    <p class="muted small" style="margin:8px 0 0">Si marcas ${lista.length?"«Más duro»":"«Muy duro»"} o hablas de dolor o mucho cansancio, mañana se afloja solo. Claude también lo lee al analizar tus entrenos.</p>`,fin);
 }
 
 /* ---------- movilidad ---------- */
@@ -79,12 +84,13 @@ function vMov14(){
 }
 function vMovilidad(){
   const f=iso(HOYD), v=minsMov(), F=flujoMov(f,v), h=(movDe(f)||{}).hechos||{}, lado=MOV_LADO(), hoy=minMov(f);
-  return `${header()}<h2>Movilidad</h2>${vMov14()}
+  return `${header()}
   <div class="card"><h3>${hoy?`✓ Hoy llevas ${hoy}'`:"Sesión de hoy"}</h3>
     <div class="seg" style="margin-top:10px">${MINS_MOV.map(x=>`<button data-movv="${x}" class="${v===x?"on":""}">${x} minutos</button>`).join("")}</div>
     <button class="btn" style="margin-top:10px" data-movgo="1">▶️ Empezar</button>
-    <button class="btn ghost" style="margin-top:8px" data-movvar="1">🔀 Cambiar combinación</button>
     <p class="muted small" style="margin:8px 0 0">${F.ids.length} ejercicios: cadera, espalda y piernas${F.focos[0]==="descanso"?"":`, con más de lo que cargas hoy (${unir(F.focos.map(k=>MOV_FOCO[k].t))})`}.</p></div>
+  ${vMov14()}
+  <div class="gtit"><h2>Ejercicios</h2><button class="btn ghost small" data-movvar="1">🔀 Cambiar</button></div>
   ${F.ids.map(id=>{ const e=MOV[id], seg=e.l===2?`${e.s}" por lado`:`${e.s}"`;
     return `<div class="card movej ${h[id]?"hecho":""}"><div class="movrow">${movMini(id)}
       <div style="flex:1;min-width:0"><b>${e.n}</b><div class="muted small">${seg}${e.l===2&&lado&&/^t_|^c_/.test(id)?` · ${lado==="der"?"derecho":"izquierdo"} +50 %`:""}</div>

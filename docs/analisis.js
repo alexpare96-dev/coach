@@ -99,15 +99,15 @@ function vActividad(){
 // Portada: lo más útil del último análisis y, si hay un entreno reciente sin analizar, un acceso directo
 function vAnaInicio(){
   const dias=a=>Math.round((HOYD-new Date(fechaAct(a)+"T00:00:00"))/864e5), L=ACT.filter(ANALIZABLE);
-  const nuevo=[...L].reverse().find(a=>dias(a)<=3&&dias(a)>=0&&!ANA[a.id]);
+  const nuevo=[...L].reverse().find(a=>dias(a)<=3&&dias(a)>0&&!ANA[a.id]);
   const ult=Object.values(ANA).filter(anaLista).map(x=>({x,a:actDe(x.act_id)})).filter(o=>o.a&&dias(o.a)<=7).sort((p,q)=>p.a.fecha<q.a.fecha?1:-1)[0];
   return (ult?`<div class="card nota" data-act="${ult.a.id}" style="cursor:pointer;margin-top:12px"><div class="muted small">${ICO_ACT[tipoAct(ult.a)]} Último análisis · ${lineaAct(ult.a)}</div><h3 style="margin-top:4px">${esc(ult.x.resultado.titular)}</h3>
       <p>${esc(ult.x.resultado.inicio)}</p><button class="btn ghost small" data-act="${ult.a.id}">Ver análisis</button></div>`:"")
     +(nuevo?`<div class="card row between" style="gap:10px;margin-top:12px"><span><b>${ICO_ACT[tipoAct(nuevo)]} ${esc(nuevo.nombre||nuevo.tipo)}</b><br><span class="muted small">${lineaAct(nuevo)} · sin analizar</span></span><button class="btn small" data-act="${nuevo.id}">Analizar</button></div>`:"");
 }
 function vMisEntrenos(){
-  const L=ACT.filter(a=>ANALIZABLE(a)||["fuerza","yoga"].includes(tipoAct(a))).reverse(), n=UI.nAct||10; if(!L.length) return ""; let mes="";
-  return `<div class="card" style="margin-top:14px"><h3>📋 Mis entrenos</h3><p class="muted small" style="margin:4px 0 0">Toca uno para verlo al completo y analizarlo.</p>
+  const L=ACT.filter(a=>ANALIZABLE(a)||["fuerza","yoga"].includes(tipoAct(a))).reverse(), n=UI.nAct||5; if(!L.length) return ""; let mes="";
+  return `<div class="card" style="margin-top:14px"><h3>Mis entrenos</h3><p class="muted small" style="margin:4px 0 0">Toca uno para verlo y analizarlo.</p>
     ${L.slice(0,n).map(a=>{ const m=new Date(fechaAct(a)+"T00:00:00").toLocaleDateString("es-ES",{month:"long",year:"numeric"}), cab=m!==mes?`<div class="muted small" style="margin:12px 0 2px">${m[0].toUpperCase()+m.slice(1)}</div>`:""; mes=m; const x=ANA[a.id];
       return `${cab}<button class="filact" data-act="${a.id}"><span class="ico">${ICO_ACT[tipoAct(a)]}</span><span class="tx"><b>${esc(a.nombre||a.tipo)}</b><span class="muted small">${lineaAct(a)}</span></span><span class="small ${anaLista(x)?"":"muted"}">${x&&x.estado==="pendiente"?"⏳":anaLista(x)?"🧠":""} ›</span></button>`; }).join("")}
     ${L.length>n?`<button class="btn ghost small" style="margin-top:10px" data-actmas="1">Ver más</button>`:""}</div>`;
@@ -123,7 +123,7 @@ anaApp.addEventListener("click",async e=>{
   const d=b.dataset;
   if(d.act){ UI.act=d.act; UI.actY=window.scrollY; UI.anaPreg=""; anaErr=""; render(); window.scrollTo(0,0); return; }
   if(d.actx){ UI.act=null; render(); window.scrollTo(0,UI.actY||0); return; }
-  if(d.actmas){ UI.nAct=(UI.nAct||10)+20; render(); return; }
+  if(d.actmas){ UI.nAct=(UI.nAct||5)+20; render(); return; }
   const a=actDe(UI.act); if(!a||UI.anaEnvia) return;
   if(d.anago){ const t=document.querySelector('textarea[data-an="com"]'); if(t) anaCampo("com",t.value.trim()); if(await pedirAna(a)) window.scrollTo(0,0); return; }
   const q=(UI.anaPreg||"").trim(); if(!q) return; const g=UI.anaPreg; UI.anaPreg=""; if(!await pedirAna(a,q)){ UI.anaPreg=g; render(); }
