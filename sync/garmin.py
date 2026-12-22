@@ -42,16 +42,17 @@ def _prioridad(a):
     return (vatios_de(a) == "kickr", deporte(a) == "Ride" and "edge" in ap, bool(a.get("average_heartrate")), _dur(a))
 
 
+def misma_sesion(a, b):
+    """Mismo deporte y se solapan en más de la mitad de la más corta."""
+    i, f = _ini(a), _ini(a) + dt.timedelta(seconds=_dur(a))
+    j, g = _ini(b), _ini(b) + dt.timedelta(seconds=_dur(b))
+    return deporte(a) == deporte(b) and (min(f, g) - max(i, j)).total_seconds() > 0.5 * max(1, min(_dur(a), _dur(b)))
+
+
 def sin_duplicados(acts):
-    """Misma sesión = mismo deporte y se solapan en más de la mitad de la más corta."""
     quedan = []
     for a in sorted(acts, key=_prioridad, reverse=True):
-        i, f = _ini(a), _ini(a) + dt.timedelta(seconds=_dur(a))
-        def repetida(b):
-            j, g = _ini(b), _ini(b) + dt.timedelta(seconds=_dur(b))
-            comun = (min(f, g) - max(i, j)).total_seconds()
-            return deporte(a) == deporte(b) and comun > 0.5 * max(1, min(_dur(a), _dur(b)))
-        if not any(repetida(b) for b in quedan):
+        if not any(misma_sesion(a, b) for b in quedan):
             quedan.append(a)
     return sorted(quedan, key=_ini)
 
@@ -75,7 +76,7 @@ def fila_descanso(d):
         return None
     return {"fecha": d["id"], "sueno_score": round(d["sleepScore"]) if d.get("sleepScore") else None,
             "sueno_horas": round(d["sleepSecs"] / 3600, 2) if d.get("sleepSecs") else None,
-            "vfc": d.get("hrv"), "fc_reposo": d.get("restingHR"), "raw": {}}
+            "vfc": d.get("hrv"), "fc_reposo": d.get("restingHR")}  # sin raw: ahí está el estrés del historial
 
 
 def poner_detalle(actividades, filas, hechos, perf, pedir_act):
@@ -110,7 +111,7 @@ def main():
     # Si queda algún entreno antiguo sin detalle, se vuelve a mirar el año entero hasta completarlos
     inicio = (hoy - dt.timedelta(days=DIAS_PRIMERA - 1)).isoformat()
     sin_detalle = leer("actividades", f"user_id=eq.{u['id']}&fecha=gte.{inicio}&raw->detalle=is.null"
-                       "&or=(tipo.like.*Ride*,tipo.like.*Run*,tipo.like.*Swim*)&select=id&limit=1")
+                       "&fuente=eq.garmin&or=(tipo.like.*Ride*,tipo.like.*Run*,tipo.like.*Swim*)&select=id&limit=1")
     dias = DIAS if antiguas and not sin_detalle else DIAS_PRIMERA
 
     def pedir(que):
@@ -140,6 +141,12 @@ def main():
     # Una copia que ya se guardó otro día puede perder ahora (p. ej. llega después la de Zwift): se retira
     for i in copias(todas, acts):
         peticion("DELETE", f"{URL}/rest/v1/actividades?user_id=eq.{u['id']}&id=eq.{i}", headers=_cab()).raise_for_status()
+    # Si un entreno cargado del archivo histórico llega ahora de verdad (p. ej. al conectar Zwift), manda el nuevo
+    desde = (hoy - dt.timedelta(days=dias)).isoformat()
+    for v in leer("actividades", f"user_id=eq.{u['id']}&fuente=eq.historial&fecha=gte.{desde}&select=id,fecha,tipo,duracion_s"):
+        h = {"start_date": v["fecha"], "type": v["tipo"], "elapsed_time": v["duracion_s"]}
+        if any(misma_sesion(h, a) for a in unicas):
+            peticion("DELETE", f"{URL}/rest/v1/actividades?user_id=eq.{u['id']}&id=eq.{v['id']}", headers=_cab()).raise_for_status()
     print(f"Garmin ✓ {len(noches)} noches, {len(acts)} actividades, {nuevos} detalles nuevos")
 
 
