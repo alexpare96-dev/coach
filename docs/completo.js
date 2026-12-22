@@ -14,9 +14,9 @@ async function cargarDet(a){
   const el=document.getElementById("det-full"); if(el&&el.dataset.id===String(a.id)) el.innerHTML=d?htmlCompleto(a,d):sinCompleto(a);
 }
 /* ---- gráficas apiladas con el mismo tiempo; al tocar se lee el valor de todas ---- */
-const CANAL={ fc:["Pulso","#d4374f",x=>nES(x)+" ppm"], v:["Ritmo","#3987e5",ritmoDep], w:["Potencia","#3987e5",x=>nES(x)+" W"], cad:["Cadencia","#cf8a00",(x,t)=>nES(x)+(t==="carrera"?" pasos/min":t==="bici"?" rpm":" braz./min")],
-  alt:["Altitud","#7f8a99",x=>nES(x)+" m"], resp:["Respiración","#9085e9",x=>nES(x)+" /min"], contacto:["Contacto con el suelo","#17a589",x=>nES(x)+" ms"], zancada:["Zancada","#17a589",x=>nES(x,2)+" m"],
-  rebote:["Rebote","#17a589",x=>nES(x/10,1)+" cm"], ratio:["Rebote / zancada","#17a589",x=>nES(x,1)+" %"], izq:["Apoyo izquierdo","#17a589",x=>nES(x,1)+" %"], temp:["Temperatura","#d95926",x=>nES(x)+" °C"] };
+const CANAL={ fc:["Pulso","#F43F5E",x=>nES(x)+" ppm"], v:["Ritmo","#3B82F6",ritmoDep], w:["Potencia","#3B82F6",x=>nES(x)+" W"], cad:["Cadencia","#A78BFA",(x,t)=>nES(x)+(t==="carrera"?" pasos/min":t==="bici"?" rpm":" braz./min")],
+  alt:["Altitud","#64748B",x=>nES(x)+" m"], resp:["Respiración","#818CF8",x=>nES(x)+" /min"], contacto:["Contacto con el suelo","#06B6D4",x=>nES(x)+" ms"], zancada:["Zancada","#06B6D4",x=>nES(x,2)+" m"],
+  rebote:["Rebote","#06B6D4",x=>nES(x/10,1)+" cm"], ratio:["Rebote / zancada","#06B6D4",x=>nES(x,1)+" %"], izq:["Apoyo izquierdo","#06B6D4",x=>nES(x,1)+" %"], temp:["Temperatura","#F59E0B",x=>nES(x)+" °C"] };
 const ORDEN={carrera:["fc","v","cad","alt","contacto","zancada","rebote","ratio","izq","resp","w","temp"], bici:["fc","w","cad","alt","v","resp","temp"], natacion:["fc","v","cad","temp"], fuerza:["fc","resp"], yoga:["fc","resp"]};
 const GCOM={};
 function graficas(d,t,ks,id){
@@ -44,7 +44,7 @@ function tabla(filas,cols){ const C=cols.filter(([,f])=>filas.some(x=>{ const v=
   return `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="tsue tcom"><tr>${C.map(([n])=>`<th>${n}</th>`).join("")}</tr>${filas.map((x,i)=>`<tr${x.tipo==="trabajo"?' class="fuerte"':""}>${C.map(([,f])=>`<td>${f(x,i)??"–"}</td>`).join("")}</tr>`).join("")}</table></div>`; }
 const barras=(z,nom,col)=>{ const T=z.reduce((a,b)=>a+b,0); return `<div style="margin-top:8px">${z.map((x,k)=>x<10?"":`<div class="small" style="display:grid;grid-template-columns:92px 1fr 52px;gap:8px;align-items:center;margin:5px 0"><span class="muted">${nom[k]}</span><span style="height:8px;border-radius:4px;background:var(--card2);overflow:hidden"><i style="display:block;height:100%;border-radius:4px;width:${Math.max(2,x/T*100)}%;background:${col[k%col.length]}"></i></span><span style="text-align:right">${relojS(x)}</span></div>`).join("")}</div>`; };
 const plegado=(t,h,abierto)=>h?`<details class="explica" ${abierto?"open":""}><summary>${t}</summary>${h}</details>`:"";
-const C5=["#6b7280","#3b82f6","#22c55e","#f59e0b","#ef4444"];
+const C5=["#64748B","#3B82F6","#10B981","#F59E0B","#F43F5E"];
 
 /* ---- análisis avanzado (sync/avanzado.py): deriva, desacople, técnica por series, pulso a cada ritmo ---- */
 const signo=(x,d=0,u="")=>x==null?null:(+(+x).toFixed(d)>0?"+":+(+x).toFixed(d)<0?"−":"")+nES(Math.abs(x),d)+u;
@@ -94,7 +94,7 @@ function htmlCompleto(a,d){
   const colK=[["Km",y=>y.km],["Tiempo",y=>relojS(y.s)],...(bici?[["W",y=>y.w],["km/h",y=>rit(y.v)]]:[]),["Pulso",y=>y.fc],["Cad.",y=>y.cad],...(corre?[["Contacto",y=>y.contacto],["Zancada",y=>y.zancada&&nES(y.zancada,2)]]:[]),["Desnivel",y=>y.desnivel==null?null:(y.desnivel>0?"+":y.desnivel<0?"−":"")+Math.abs(y.desnivel)+" m"]];
   const durT=s=>s<60?s+" s":s/60+" min", disT=m=>m==1609?"1 milla":m==21097?"Media":m>=1000?m/1000+" km":m+" m";
   const mj=d.curva_w?tabla(Object.entries(d.curva_w),[["Duración",y=>durT(+y[0])],["Mejor potencia",y=>y[1]+" W"],["W/kg",y=>A.peso?nES(y[1]/A.peso,1):null]]):d.mejores?tabla(Object.entries(d.mejores).sort((p,q)=>p[0]-q[0]),[["Distancia",y=>disT(+y[0])],["Mejor tiempo",y=>relojS(y[1])],["Ritmo",y=>ritmoDep(y[0]/y[1],t)]]):"";
-  const cad=d.cadencias&&barras(d.cadencias,corre?["Menos de 120","120 a 159","160 a 164","165 a 169","170 a 174","175 a 179","180 o más"]:["Sin pedalear","1 a 59","60 a 69","70 a 79","80 a 89","90 a 99","100 o más"],["#cf8a00"]);
+  const cad=d.cadencias&&barras(d.cadencias,corre?["Menos de 120","120 a 159","160 a 164","165 a 169","170 a 174","175 a 179","180 o más"]:["Sin pedalear","1 a 59","60 a 69","70 a 79","80 a 89","90 a 99","100 o más"],["#A78BFA"]);
   return `${ks.length?`<div class="card"><h3>Gráficos</h3><p class="muted small" style="margin:4px 0 0">Toca o desliza para ver cada momento.${work.length&&!nada?" Franjas: tus intervalos fuertes.":""}</p>${graficas(d,t,ks.slice(0,4),"g1")}${ks.length>4?plegado("Más gráficos",graficas(d,t,ks.slice(4),"g2")):""}</div>`:""}
   <details class="card" ${ANALIZABLE(a)?"":"open"}><summary><b>Todos los datos</b></summary>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;margin:14px 0">${kp.map(([n,v],i)=>`<div><div class="muted small">${n}</div><b>${v}</b></div>`).join("")}</div>
@@ -103,7 +103,7 @@ function htmlCompleto(a,d){
     ${P.length?plegado("¿Aguantas hasta el final?",(fat?`<p class="small">${fat}</p>`:"")+tabla(P,colP)+`<p class="muted small">Tu entreno partido en 4. «Rend./latido»: cuanto más alto, más rindes con el mismo pulso.</p>`):""}
     ${d.kms?plegado(bici?"Cada 5 km":"Cada kilómetro",tabla(d.kms,colK)):""}
     ${plegado("Zonas de pulso",d.zonas_fc&&barras(d.zonas_fc,["Z1","Z2","Z3","Z4","Z5"],C5))}
-    ${plegado("Zonas de potencia",d.zonas_w&&barras(d.zonas_w,["Z1","Z2","Z3","Sweet spot","Z4 umbral","Z5","Z6 o más"],["#6b7280","#3b82f6","#22c55e","#f4b740","#f59e0b","#ef4444","#c94cff"]))}
+    ${plegado("Zonas de potencia",d.zonas_w&&barras(d.zonas_w,["Z1","Z2","Z3","Sweet spot","Z4 umbral","Z5","Z6 o más"],["#64748B","#3B82F6","#10B981","#FACC15","#F59E0B","#F43F5E","#8B5CF6"]))}
     ${plegado("Cadencia",cad)}${plegado(bici?"Mejores vatios de este entreno":"Mejores tiempos de este entreno",mj)}
     ${d.largos?plegado("Cada largo",tabla(d.largos,[["#",(y,i)=>i+1],["Tiempo",y=>nES(y.s,1)+" s"],["Brazadas",y=>y.braz],["SWOLF",y=>y.swolf],["Estilo",y=>y.estilo]])+`<p class="muted small">SWOLF = segundos + brazadas. Cuanto más bajo, más eficiente.${d.descanso_s?` Descansaste ${relojS(d.descanso_s)} en total.`:""}</p>`):""}
     ${d.series?plegado("Series del reloj",tabla(d.series,[["#",(y,i)=>i+1],["Ejercicio",y=>y.ejercicio],["Reps",y=>y.reps],["Kg",y=>y.kg],["Tiempo",y=>relojS(y.s)],["Descanso",y=>y.descanso_s!=null?relojS(y.descanso_s):null],["Pulso máx.",y=>y.fcmax]])+`<p class="muted small">El ejercicio y las repeticiones los detecta el reloj y puede fallar.</p>`,true):""}</details>`;

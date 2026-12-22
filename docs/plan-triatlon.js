@@ -198,7 +198,7 @@ const idAct = a => "act-"+String(a.id??a.fecha).replace(/\W/g,"");
 const ICO_ACT={bici:"🚴",carrera:"🏃",natacion:"🏊",fuerza:"🏋️",yoga:"🧘"};
 /* ---- detalle de cada entreno (sync/detalle.py): bloques o tramos, pulso por zonas y desacople ---- */
 const r100 = v => ritmoTxt(100/v)+"/100 m", durSeg = x => x<90 ? Math.round(x)+'"' : ritmoTxt(x);
-function zonasPulso(z){ const T=z.reduce((t,x)=>t+x,0), C=["#6b7280","#3b82f6","#22c55e","#f59e0b","#ef4444"]; if(T<300) return "";
+function zonasPulso(z){ const T=z.reduce((t,x)=>t+x,0), C=["#64748B","#3B82F6","#10B981","#F59E0B","#F43F5E"]; if(T<300) return "";
   return `<div style="margin-top:10px"><div class="muted small">Minutos en cada zona de pulso</div>
     <div style="display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 4px">${z.map((x,k)=>x/T>.01?`<i style="flex:${x};background:${C[k]}"></i>`:"").join("")}</div>
     <div class="small" style="display:flex;flex-wrap:wrap;gap:2px 12px">${z.map((x,k)=>x>=30?`<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${C[k]}"></i> Z${k+1} ${Math.round(x/60)}'</span>`:"").join("")}</div></div>`; }

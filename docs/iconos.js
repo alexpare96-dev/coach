@@ -1,6 +1,6 @@
 /* Iconos propios de la app en lugar de los emojis del sistema.
    Cada icono: trozos separados por "|". Minúscula = línea, mayúscula = relleno, ~ = halo.
-   Colores: w claro, t turquesa, o naranja, y ámbar, g verde, r rojo. "(x,y,r" = círculo. */
+   Colores: w claro, t turquesa, o azul, y amarillo, g verde, r rojo. "(x,y,r" = círculo. */
 (() => {
 const CAL="w:M9 9h30a4 4 0 0 1 4 4v26a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V13a4 4 0 0 1 4-4zM5 18h38M14 4v8M34 4v8";
 const PESA="w:M11 13h6v22h-6zM31 13h6v22h-6zM6 18h5v12H6zM37 18h5v12h-5zM2.500 24H6M42 24h3.500M17 24h14";
@@ -34,7 +34,7 @@ const IC=[
 ["🛌","w:M4 18v25M4 37h40v6M44 37v-5q0-4-4-4H17v9|w:(10.5,29,3.4|o:(36,12,8|o:M36 7.500V12l3 2|t:M17 13h6l-6 7h6"],
 ["🩺","w:M12 6H8v10a9 9 0 0 0 18 0V6h-4M17 25v8a10 10 0 0 0 20 0v-6|o:(37,22,4.5"],
 ["🤒","w:M36 5a5 5 0 0 1 7 7L22 33a8.500 8.500 0 1 1-7-7z|O:(14,34,5|o:M16 32l18-18"],
-["❤","o:M24 42C10 32 5 25 5 17a9.600 9.600 0 0 1 19-4 9.600 9.600 0 0 1 19 4c0 8-5 15-19 25z|o:M2 25h14l4-8 6 14 4-6h16"],
+["❤","r:M24 42C10 32 5 25 5 17a9.600 9.600 0 0 1 19-4 9.600 9.600 0 0 1 19 4c0 8-5 15-19 25z|r:M2 25h14l4-8 6 14 4-6h16"],
 ["🫀","w:M21 17l7-7a7.500 7.500 0 0 1 10.600 10.600l-7 7M27 31l-7 7A7.500 7.500 0 0 1 9.400 27.400l7-7M20 28l3-3|o:M7 13l5 2M14 6l2 5M41 35l-5-2M34 42l-2-5"],
 ["🥵","t:M19 6c7 10 12 16 12 23a12 12 0 0 1-24 0c0-7 5-13 12-23zM12 30a7 7 0 0 0 6 6M38 4c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z|o:M36 27h7v15h-7z"],
 ["🔋",PILA+"|G:M8 18h28v12H8z"],
@@ -111,8 +111,8 @@ function recorre(r){ if(r.nodeType===3) return cambia(r); if(r.nodeType!==1||r.c
   const w=document.createTreeWalker(r,4), l=[]; while(w.nextNode()) l.push(w.currentNode); l.forEach(cambia); }
 const css=document.createElement("style");
 css.textContent=`.ic{width:1.45em;height:1.45em;display:inline-block;vertical-align:-.36em;fill:none;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;flex:none}
-.iw{stroke:#c5d6e0}.it{stroke:#5cc0cf}.io{stroke:#f4734a}.iy{stroke:#f5ae3d}.ig{stroke:#2fd3a0}.ir{stroke:#ff5a4a}
-.ic .f{stroke:none}.iw.f{fill:#c5d6e0}.it.f{fill:#5cc0cf}.io.f{fill:#f4734a}.iy.f{fill:#f5ae3d}.ig.f{fill:#3fca6b}.ir.f{fill:#ff5a4a}
+.iw{stroke:#CBD5E1}.it{stroke:#22D3EE}.io{stroke:#60A5FA}.iy{stroke:#FACC15}.ig{stroke:#10B981}.ir{stroke:#F43F5E}
+.ic .f{stroke:none}.iw.f{fill:#CBD5E1}.it.f{fill:#22D3EE}.io.f{fill:#60A5FA}.iy.f{fill:#FACC15}.ig.f{fill:#10B981}.ir.f{fill:#F43F5E}
 .ic .h{opacity:.28}.ic .g{stroke-width:4.500}
 .btn:not(.ghost) .ic *{stroke:currentColor}.btn:not(.ghost) .ic .f{fill:currentColor;stroke:none}`;
 document.head.append(css);

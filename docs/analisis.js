@@ -101,7 +101,7 @@ anaApp.addEventListener("click",async e=>{
   if(!b){ const el=e.target; if(el.dataset.an&&el.type==="range"&&el.isConnected&&el.closest(".barra.vacia")){ anaCampo(el.dataset.an,el.value); render(); } return; }
   const d=b.dataset;
   if(d.act){ UI.act=d.act; UI.actY=window.scrollY; UI.anaPreg=""; anaErr=""; render(); window.scrollTo(0,0); return; }
-  if(d.actx){ UI.act=null; render(); window.scrollTo(0,UI.actY||0); return; }
+  if(d.actx) return atras();
   const a=actDe(UI.act); if(!a||UI.anaEnvia) return;
   if(d.anago){ const t=document.querySelector('textarea[data-an="com"]'); if(t) anaCampo("com",t.value.trim()); if(await pedirAna(a)) window.scrollTo(0,0); return; }
   const q=(UI.anaPreg||"").trim(); if(!q) return; const g=UI.anaPreg; UI.anaPreg=""; if(!await pedirAna(a,q)){ UI.anaPreg=g; render(); }
