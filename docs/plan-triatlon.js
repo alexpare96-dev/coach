@@ -192,6 +192,15 @@ function zonasPulso(z){ const T=z.reduce((t,x)=>t+x,0), C=["#6b7280","#3b82f6","
   return `<div style="margin-top:10px"><div class="muted small">Minutos en cada zona de pulso</div>
     <div style="display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 4px">${z.map((x,k)=>x/T>.01?`<i style="flex:${x};background:${C[k]}"></i>`:"").join("")}</div>
     <div class="small" style="display:flex;flex-wrap:wrap;gap:2px 12px">${z.map((x,k)=>x>=30?`<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${C[k]}"></i> Z${k+1} ${Math.round(x/60)}'</span>`:"").join("")}</div></div>`; }
+/* Técnica que mide el reloj (sync/garmin.py): última línea de datos del detalle */
+function vTecnica(a){
+  const x=(a.raw&&a.raw.tecnica)||{}, t=tipoAct(a), n=v=>String(v).replace(".",","), l=[];
+  if(t==="carrera"&&x.cadencia>=120){ l.push(["Cadencia",x.cadencia+" pasos/min"]); if(x.zancada) l.push(["Zancada",n(x.zancada)+" m"]); if(x.contacto) l.push(["Contacto con el suelo",x.contacto+" ms"]);
+    if(x.oscilacion) l.push(["Rebote",n(Math.round(x.oscilacion)/10)+" cm"]); if(x.equilibrio) l.push(["Reparto izq. / der.",`${n(x.equilibrio)} / ${n(Math.round((100-x.equilibrio)*10)/10)} %`]); }
+  if(t==="bici"&&x.cadencia) l.push(["Cadencia",Math.round(x.cadencia)+" rpm"]);
+  if(l.length&&x.temp) l.push(["Temperatura",Math.round(x.temp)+" °C"]);
+  return l.length?`<table style="margin-top:10px">${l.map(([k,v])=>`<tr><td class="muted small">${k}</td><td style="text-align:right">${v}</td></tr>`).join("")}</table>`:"";
+}
 function vDetalle(a){
   const d=a.raw&&a.raw.detalle, t=tipoAct(a); if(!d) return "";
   const nado=t==="natacion", bici=t==="bici", series=(d.bloques||[]).length>1 && d.desacople==null;
@@ -211,11 +220,12 @@ function vDetalle(a){
       : `<b class="up">🫀 Desacople ${n} %:</b> el pulso subió bastante para el mismo ${bici?"esfuerzo":"ritmo"}: calor, poca comida o bebida, cuestas o cansancio.`); }
   if(!d.con_pulso) v.push(`<b class="up">⚠️ Sin pulso:</b> este entreno no tiene pulso, así que no se ve cuánto te costó.`);
   const zonas=d.zonas_fc?zonasPulso(d.zonas_fc):"";
-  if(!filas.length && !v.length && !zonas) return "";
+  const tec=vTecnica(a);
+  if(!filas.length && !v.length && !zonas && !tec) return "";
   return `<div class="cmp"><details class="det"><summary style="margin:0"><b>🔍 Ver detalle</b></summary>
     ${filas.length?`<table><tr><td class="muted small">${que}</td><td class="muted small">${bici?"Vatios":"Ritmo"}</td><td class="muted small">Pulso${series?" medio → final":""}</td></tr>${filas.slice(0,MAX).map(fila).join("")}</table>
       ${filas.length>MAX?`<div class="muted small" style="margin-top:4px">Y ${filas.length-MAX} más.</div>`:""}`:""}
-    ${zonas}${v.map(x=>`<div style="margin-top:8px">${x}</div>`).join("")}</details></div>`;
+    ${zonas}${tec}${v.map(x=>`<div style="margin-top:8px">${x}</div>`).join("")}</details></div>`;
 }
 /* Actividades de Garmin del día que no son ninguna sesión prevista: se enseñan y se valoran igual */
 function vExtras(acts, lista, f, r){
