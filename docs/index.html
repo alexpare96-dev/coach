@@ -288,6 +288,8 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
+const VERSION="3";   // la misma que en version.json
+
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
 const HOY = (HOYD.getDay()+6)%7;                 // 0 = lunes
@@ -1964,6 +1966,10 @@ function vPeso(fp){
     ? `<div class="row between"><b>${esc(String(REG[u].pesoCorporal))} kg</b><span class="muted small">${dias===0?"apuntado hoy":dias===1?"apuntado ayer":`hace ${dias} días`}</span></div><details class="explica"><summary>Cambiar</summary>${campo}</details>`
     : `<b>Peso de esta semana</b><p class="muted small" style="margin:4px 0 0">Opcional. Con una vez por semana basta${u?`; el último fue ${esc(String(REG[u].pesoCorporal))} kg`:""}.</p>${campo}`}</div>`;
 }
+// Aún no ha llegado nada de Garmin: en vez de gráficas a cero, decir qué falta
+function vSinGarmin(){ return `<h2>Tus gráficas</h2><div class="card"><b>Todavía no hay datos de Garmin</b>
+  <p class="small" style="margin:6px 0 0">Cuando se conecte, aquí verás tu forma, el volumen de entrenamiento y el sueño, la HRV y el pulso en reposo del último año.</p>
+  <p class="muted small" style="margin:8px 0 0">Falta guardar las claves de la sincronización en GitHub y hacer la primera carga.</p></div>`; }
 function vProgreso(){
   const g=(n,act,obj,ini,u)=>{ if(act==null||obj==null) return ""; const p=Math.max(0,Math.min(100,Math.round((act-ini)/(obj-ini)*100)));
     return `<div class="goal"><div class="row between"><b>${n}</b><span class="muted small">${fmtKg(act)} → <b style="color:var(--text)">${fmtKg(obj)}</b> ${u}</span></div><div class="bar"><i style="width:${Math.max(p,3)}%"></i></div></div>`; };
@@ -1976,7 +1982,7 @@ function vProgreso(){
   return `${header()}<h2>Esta semana</h2>
   <div class="card"><div class="row between"><b>Sesiones hechas</b><span>${plan?`${hechas} de ${plan}`:"Sin plan hasta el 11 ene"}</span></div>
     <div class="bar" style="margin-top:8px"><i style="width:${plan?Math.max(3,hechas/plan*100):0}%"></i></div></div>
-  ${PROPIO()?vMeso():vForma(P)+vHoras()+vSueno()}
+  ${PROPIO()?vMeso():!ACT.length&&!Object.keys(OURA).length?vSinGarmin():vForma(P)+vHoras()+vSueno()}
   <h2>Objetivos</h2>
   <div class="card">
     ${PROPIO() ? Object.keys(A.rm||{}).map(k=>g(esc(k)+" · máximo",num(A.rm[k]),num(O[k]),num((A.rmInicial||{})[k])??num(A.rm[k])*0.95,"kg")).join("")+g("Peso",pesoAct,A.pesoObj,(A.pesoInicial||pesoAct+1),"kg") : `
@@ -1990,7 +1996,8 @@ function vProgreso(){
   ${A.objetivoMes?`<div class="card"><h3>🗓 Objetivo del mes</h3><p class="muted" style="margin:6px 0 0">${esc(A.objetivoMes)}</p></div>`:""}
   <h2>${PROPIO()?"Fases del plan":"Camino al reto"}</h2>
   <div class="card"><div class="timeline">${A.bloques.map((x,k)=>`<div class="${k===b.k?"now":""}">${esc(x[0])}<br>${esc(x[2]||"")}</div>`).join("")}</div></div>
-  <button class="btn ghost" id="salir" style="margin-top:8px">Cerrar sesión</button>`;
+  <button class="btn ghost" id="salir" style="margin-top:8px">Cerrar sesión</button>
+  <p class="muted small" style="text-align:center;margin:12px 0 0">Versión ${VERSION}</p>`;
 }
 
 
@@ -2765,6 +2772,17 @@ app.addEventListener("change",e=>{
 });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && USER) cargar(); });
 window.addEventListener("online",()=>{ if(USER) reintentarPendientes(); });
+
+/* ---------- versión nueva ---------- */
+// El iPhone guarda la página un rato. Al abrir la app se mira version.json; si hay otra versión, se recarga sola.
+// Nunca a mitad de un estiramiento ni mientras se escribe. Al publicar: subir VERSION aquí y en version.json.
+async function mirarVersion(){
+  try{ const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const v=String((await r.json()).version||"");
+    const q=new URLSearchParams(location.search), e=document.activeElement;
+    if(!v || v===VERSION || q.get("v")===v || MP || pendientes.size || UI.preg || (e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))) return;
+    location.replace(location.pathname+"?v="+encodeURIComponent(v)); }catch(_){} }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) mirarVersion(); });
+mirarVersion();
 
 /* ---------- arranque ---------- */
 (async()=>{
