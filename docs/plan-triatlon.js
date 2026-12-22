@@ -89,7 +89,7 @@ function agua(id,k,c,desc,sem){
 }
 /* ---- gimnasio del atleta: 2 días, con pierna ligera a una pierna en los dos ----
    Lunes push + pierna · miércoles pull + hombro + pierna (sin cardio) · jueves yoga opcional.
-   pir: pirámide 12/10/8/6 subiendo peso; kg = el de la última serie. main: el sistema propone subir o bajar según el RPE.
+   pir: pirámide 12/10/8/6 subiendo peso; kg = el de la última serie. main: el sistema propone subir o bajar según la carita.
    Pesos de partida: perfil.pesosIni {ejercicio: kg}, nunca aquí. */
 const PIR=[.7,.8,.9,1], repsPir=e=>String(e.r).split("/").slice(0,e.s);
 const ej=(n,q,s,r,d,nota,mas={})=>({n,q,s,r,kg:(A.pesosIni||{})[n]??null,d,nota,pideKg:true,sinAprox:true,...mas});
@@ -101,7 +101,7 @@ function gimnasio(id,k,sem){
   const b={id, ico:"🏋️", tipo:"fuerza", momento:k===0?null:"mañana", opcional:k===0, int:"media"}, M={main:true};
   const PIERNA="Empieza por la pierna débil. La otra copia su peso y sus repeticiones, aunque le sobre.";
   if(id==="fc") return {id, ico:"🧘", tipo:"yoga", momento:b.momento, opcional:true, int:"baja", titulo:"Yoga o libre", sub:"Solo si te apetece", dur:45, obj:"Soltar cadera, lumbar y espalda. Por la tarde hay series de bici.", texto:"Clase de yoga, la rutina de movilidad de 15' o descanso."};
-  if(id==="fb") return {...b, titulo:"Gimnasio: push + pierna", sub:"Pecho, tríceps y pierna ligera", dur:60, obj:"Pecho y tríceps subiendo peso en cada serie. Pierna suave (RPE 6-7): mañana hay series de carrera.",
+  if(id==="fb") return {...b, titulo:"Gimnasio: push + pierna", sub:"Pecho, tríceps y pierna ligera", dur:60, obj:"Pecho y tríceps subiendo peso en cada serie. Pierna suave, sin apretar: mañana hay series de carrera.",
     calentamiento:["Movilidad de hombro · 3'","Press con barra vacía · 15"],
     ej:[pir("Press de banca","max","2'","Kilos con la barra incluida.",M), pir("Press inclinado con mancuernas","max","2'","Kilos de cada mancuerna.",M), pir("Aperturas en polea","hip","1'","Pecho abierto, sin tirar del hombro."), pir("Tríceps en polea","hip","1'","Codos quietos."),
       ej("Prensa a una pierna","ten",3,"12/pierna","1'",PIERNA), ej("Extensión de cuádriceps a una pierna","ten",3,"12/pierna","1'","Baja en 3\". Solo en el recorrido sin dolor de rodilla.")]};
@@ -178,12 +178,12 @@ function vTope(L){ const k=kmSemana(L), T=TOPE(), p=x=>Math.min(100,x/T*100);
 /* ---- qué tal ha ido: un toque por entreno (también los que no estaban en el plan); RPE y comentario, opcionales ---- */
 const SENS=[["😫","Fatal"],["😕","Flojo"],["😐","Normal"],["🙂","Bien"],["💪","Muy bien"]];
 const rpeFb = x => num((x||{}).rpe) ?? ({1:9.5,2:9,3:8,4:8,5:7}[(x||{}).sens] ?? null);   // sin RPE escrito, se estima con la cara
-function vSens(id,r){ const x=(r.fbs||{})[id]||{};
+function vSens(id,r,gym){ const x=(r.fbs||{})[id]||{};
   return `<div style="margin-top:12px"><div class="muted small" style="margin-bottom:6px">¿Qué tal ha ido?</div>
     <div class="scale">${SENS.map(([c,t],k)=>`<button data-sens="${esc(id)}" data-v="${k+1}" class="${x.sens===k+1?"on":""}" aria-label="${t}" style="padding:8px 0"><span style="font-size:22px">${c}</span><br><span style="font-size:11px;font-weight:600">${t}</span></button>`).join("")}</div>
-    ${x.sens||x.rpe||x.com?`<div class="peso" style="margin-top:8px"><label>Esfuerzo</label><input data-sf="${esc(id)}:rpe" inputmode="decimal" placeholder="1-10 (opcional)" value="${esc(x.rpe)}"></div>
+    ${x.sens||x.rpe||x.com?`${gym?"":`<div class="peso" style="margin-top:8px"><label>Esfuerzo</label><input data-sf="${esc(id)}:rpe" inputmode="decimal" placeholder="1-10 (opcional)" value="${esc(x.rpe)}"></div>`}
     <input data-sf="${esc(id)}:com" placeholder="Comentario (opcional)" value="${esc(x.com)}" style="margin-top:8px;width:100%">`:""}</div>`; }
-const vFbSesion = (s,r) => s.dur ? vSens(s.id,r) : "";
+const vFbSesion = (s,r) => s.dur ? vSens(s.id,r,s.tipo==="fuerza") : "";
 const idAct = a => "act-"+String(a.id??a.fecha).replace(/\W/g,"");
 const ICO_ACT={bici:"🚴",carrera:"🏃",natacion:"🏊",fuerza:"🏋️",yoga:"🧘"};
 /* ---- detalle de cada entreno (sync/detalle.py): bloques o tramos, pulso por zonas y desacople ---- */
@@ -224,7 +224,7 @@ function vExtras(acts, lista, f, r){
   return extra.map((a,k)=>`<div class="card"><div class="row between"><div><div class="muted small">${k===0&&falta.length?`Hiciste esto · sin hacer: ${falta.map(x=>x.titulo).join(", ")}`:diaLibre(new Date(f+"T00:00:00"))?"Por tu cuenta":"Fuera del plan"}</div>
       <h3>${ICO_ACT[tipoAct(a)]||"✅"} ${esc(a.nombre||a.tipo)}</h3></div><b>${hm(a.duracion_s||0)}</b></div>
     <div class="muted small" style="margin-top:4px">${[a.distancia_m?(tipoAct(a)==="natacion"?Math.round(a.distancia_m)+" m":kmTxt(a.distancia_m/1000)+" km"):"",a.fc_media?Math.round(a.fc_media)+" ppm":"",a.potencia_norm?Math.round(a.potencia_norm)+" W":"",a.carga?"carga "+Math.round(a.carga):""].filter(Boolean).join(" · ")}</div>
-    ${vDetalle(a)}${vSens(idAct(a),r)}${botonAna(a)}</div>`).join("");
+    ${vDetalle(a)}${vSens(idAct(a),r,tipoAct(a)==="fuerza")}${botonAna(a)}</div>`).join("");
 }
 function vPreguntas(){
   const todas=Object.values(REG).flatMap(r=>r.preguntas||[]).sort((a,b)=>a.t<b.t?1:-1).slice(0,4), R=A.respuestas||{};

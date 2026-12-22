@@ -275,7 +275,7 @@ nav button.on{color:var(--accent)}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <!-- al cambiar estos dos archivos, sube el número: así el móvil no usa una copia vieja -->
-<script src="plan-triatlon.js?v=5"></script>
+<script src="plan-triatlon.js?v=6"></script>
 <script src="analisis.js?v=1"></script>
 <script src="inicio.js?v=1"></script>
 <script>
@@ -295,7 +295,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="6";   // la misma que en version.json
+const VERSION="7";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
@@ -710,8 +710,8 @@ function aprendido(sesId, nombre, f, desde, soloUltimo){
   const r=REG[ds.find(d=>!bloqueDe(lunesDe(new Date(d+"T00:00:00"))).descarga)||ds[0]], real=num(r.pesos&&r.pesos[nombre]) ?? num((r.plan||{})[nombre]);
   if(real==null) return null;
   const fb=r.feedback||{}, rpeEj=num(r.rpeEj&&r.rpeEj[nombre]), rpe=rpeEj ?? rpeFb((r.fbs||{})[sesId]) ?? num(fb.rpe);
-  const quien = rpeEj!=null ? `RPE ${fmtKg(rpeEj)}` : (rpe!=null ? `RPE sesión ${fmtKg(rpe)}` : "");
-  const base=`La última vez: ${fmtKg(real)} kg${quien?" a "+quien:""}`;
+  const cara=((r.fbs||{})[sesId]||{}).sens;
+  const base=`La última vez: ${fmtKg(real)} kg${cara?` y «${SENS[cara-1][1]}»`:""}`;
   if(soloUltimo) return {kg:real, por:base};   // accesorios y pierna: recuerda el peso, no lo sube solo
   if(rpe!=null && rpe>=9.5) return {kg:r25(real-2.5), por:`${base} → −2,5 kg`};
   if(rpeEj==null && fb.cumpl==="mas") return {kg:r25(real-2.5), por:`${base}, sesión más dura → −2,5 kg`};
@@ -967,26 +967,25 @@ function vsFuerza(s,r,f){
   const sets=r.sets||{}, marcadas=Object.values(sets).some(Boolean);
   if(!marcadas && !r.feedback) return "";
   if(!r.terminada && !(f && f<iso(HOYD))) return "";   // el resumen sale al terminar la sesión (no a mitad)
-  let pS=0,hS=0,pT=0,hT=0; const lin=[], rpes=[];
+  let pS=0,hS=0,pT=0,hT=0; const lin=[], rpe=rpeFb((r.fbs||{})[s.id]);
   s.ej.forEach((e,k)=>{ if(e.off||e.cinta) return;
     const n = marcadas ? Array.from({length:e.s},(_,j)=>sets[k+"-"+j]).filter(Boolean).length : e.s;
     pS+=e.s; hS+=n; const reps=repsNum(e.r), kgP=typeof e.kg==="number"?e.kg:null, kgR=num((r.pesos||{})[e.n]) ?? kgP;
     if(reps&&kgP!=null){ pT+=e.s*reps*kgP; hT+=n*reps*kgR; }
-    const rpe=num((r.rpeEj||{})[e.n]); if(rpe!=null) rpes.push(rpe);
-    if(e.main){ const pr=rpe==null?"":rpe>=9.5?" → la próxima −2,5 kg":rpe<=7.5?" → la próxima +2,5 kg":" → mismo peso la próxima";
-      lin.push(`<tr><td>${e.n}</td><td class="muted">${n}/${e.s} series · ${kgP!=null?fmtKg(kgP)+" kg":e.kg!=null?esc(e.kg)+" kg":"—"}</td><td class="${!n?"down":kgR!=null&&kgP!=null?flecha(kgR-kgP,0):""}">${!n?"No hecho":kgR!=null&&kgP!=null?fmtKg(kgR)+" kg":esc((r.pesos||{})[e.n]||(e.kg!=null?e.kg+" kg":""))}${rpe!=null?` · RPE ${fmtKg(rpe)}`:""}<div class="muted small">${pr}</div></td></tr>`); }
+    if(e.main){ const pr=rpe==null||!n||kgR==null?"":rpe>=9.5?" → la próxima −2,5 kg":rpe<=7.5?" → la próxima +2,5 kg":" → mismo peso la próxima";
+      lin.push(`<tr><td>${e.n}</td><td class="muted">${n}/${e.s} series · ${kgP!=null?fmtKg(kgP)+" kg":e.kg!=null?esc(e.kg)+" kg":"—"}</td><td class="${!n?"down":kgR!=null&&kgP!=null?flecha(kgR-kgP,0):""}">${!n?"No hecho":kgR!=null&&kgP!=null?fmtKg(kgR)+" kg":esc((r.pesos||{})[e.n]||(e.kg!=null?e.kg+" kg":""))}<div class="muted small">${pr}</div></td></tr>`); }
   });
-  const pct=pS?Math.round(hS/pS*100):0, maxR=rpes.length?Math.max(...rpes):null, medR=rpes.length?rpes.reduce((a,b)=>a+b,0)/rpes.length:null;
+  const pct=pS?Math.round(hS/pS*100):0;
   const v = pct<80 ? `<b class="down">↓ Sesión recortada:</b> ${pct} % de las series. Si fue por cansancio o molestias, cuéntalo en el feedback.`
-    : maxR!=null&&maxR>=9.5 ? `<b class="up">⚠️ Muy exigente:</b> algún ejercicio llegó a RPE ${fmtKg(maxR)}. El objetivo es 7-8: el sistema bajará ese peso.`
-    : medR!=null&&medR<=7 ? `<b class="ok">💪 Te sobró:</b> RPE medio ${fmtKg(Math.round(medR*10)/10)}. Los pesos subirán la próxima vez.`
-    : `<b class="ok">✅ Según el plan:</b> ${pct} % de las series${medR!=null?` a RPE medio ${fmtKg(Math.round(medR*10)/10)}`:""}.`;
+    : rpe!=null&&rpe>=9.5 ? `<b class="up">⚠️ Muy exigente:</b> la próxima vez bajamos un poco el peso.`
+    : rpe!=null&&rpe<=7.5 ? `<b class="ok">💪 Te ha ido muy bien:</b> la próxima vez subimos un poco el peso.`
+    : `<b class="ok">✅ Según el plan:</b> ${pct} % de las series.`;
   return `<div class="cmp"><b>📊 Previsto vs hecho</b>
     <table><tr><td></td><td class="muted small">Previsto</td><td class="muted small">Hecho</td></tr>
     <tr><td>Series</td><td class="muted">${pS}</td><td class="${flecha(pct/100-1,.1)}">${hS} (${pct} %)</td></tr>
     ${pT?`<tr><td>Kilos movidos</td><td class="muted">${Math.round(pT).toLocaleString("es-ES")} kg</td><td class="${flecha(hT/pT-1,.1)}">${Math.round(hT).toLocaleString("es-ES")} kg</td></tr>`:""}
     ${lin.join("")}</table><div style="margin-top:6px">${v}</div>
-    ${!rpes.length?`<p class="muted small" style="margin:6px 0 0">Apunta el RPE de cada ejercicio para que el sistema ajuste mejor los pesos.</p>`:""}</div>`;
+    ${rpe==null?`<p class="muted small" style="margin:6px 0 0">Marca abajo la carita: con ella se ajustan los pesos de la próxima vez.</p>`:""}</div>`;
 }
 function tarjetaSesion(ses,f,r,primeraBici,act){
   return `<div class="card">
@@ -1069,7 +1068,6 @@ function vFuerza(s,r){
         ${typeof e.kg==="number"?`<button data-paso="${k}" data-delta="-2.5">−</button>`:""}
         <input data-peso="${k}" ${typeof e.kg==="number"?'inputmode="decimal"':""} placeholder="${esc(kgTxt)} ${sinKg?"":"(vacío = igual)"}" value="${esc(real||"")}">
         ${typeof e.kg==="number"?`<button data-paso="${k}" data-delta="2.5">+</button>`:""}</div>`:""}
-      ${!e.cinta&&!e.off?`<div class="peso"><label>RPE</label><input data-rpeej="${k}" inputmode="decimal" placeholder="1-10" value="${esc((r.rpeEj||{})[e.n]||"")}"></div>`:""}
     </div>`;
     if(e.cinta && !warmDone){ html+=warm; warmDone=true; }
     return html;
@@ -1534,7 +1532,7 @@ function vSemana(){
         ${au?"":`<button class="btn ghost small" data-mv="${i}-${j}">${sel&&sel.i===i&&sel.j===j?"✕":"↕ Mover"}</button>`}</div>`).join("")
         :`<div class="ses libre"><span class="ico">😴</span><div class="body muted">Libre</div></div>`}
       ${avisos.map(a=>`<div class="warn">⚠️ ${a}</div>`).join("")}
-      ${fb?`<div class="small" style="color:var(--green)">✓ Hecho · RPE ${esc(fb.rpe||"–")}</div>`:""}
+      ${fb?`<div class="small" style="color:var(--green)">✓ Hecho</div>`:""}
       ${minMov(fs)?`<div class="small" style="color:var(--accent2)">🧘 ${minMov(fs)}' de movilidad</div>`:""}
       ${acts.map(a=>`<div class="small" style="color:var(--strava)">● ${hm(a.duracion_s||0)}${a.potencia_norm?` · ${Math.round(a.potencia_norm)} W`:""}${a.fc_media?` · ${Math.round(a.fc_media)} ppm`:""}</div>`).join("")}
     </div>`; }).join("")}
@@ -1543,7 +1541,7 @@ function vSemana(){
   ${vAusencias()}
   ${vCrasher()}${[0,1,2,3,4,5,6].every(i=>diaLibre(fecha(i)))?"":vVolumen(semanaVol(LUNES))}
   <div class="card" style="margin-top:14px"><h3>🎯 Objetivo de la semana</h3>
-    <p class="muted" style="margin:6px 0 0">${esc(A.objetivoSemana||"Completar las sesiones clave sin pasar de RPE 8 y apuntar el feedback de cada una.")}</p></div>`;
+    <p class="muted" style="margin:6px 0 0">${esc(A.objetivoSemana||"Completar las sesiones clave sin ir al límite y marcar la carita de cada una.")}</p></div>`;
 }
 function vAusencias(){
   const hoy=iso(HOYD), l=(A.ausencias||[]).map((x,k)=>({...x,k})).filter(x=>x.hasta>=hoy).sort((a,b)=>a.desde<b.desde?-1:1);
@@ -1826,7 +1824,7 @@ function estimaciones(key){
       const reps=num(r.reps&&r.reps[n]) ?? num(r.rp&&r.rp[n]) ?? repsDe(n); if(!reps) return [];
       const kg=num(r.pesos&&r.pesos[n]) ?? num(r.plan[n]); if(!kg) return [];
       // el día de intento solo cuenta lo que lleva su RPE (el de la sesión no dice si se intentó el máximo)
-      const rpe=num(r.rpeEj&&r.rpeEj[n]) ?? (r.ses==="test" ? null : num(r.feedback&&r.feedback.rpe)); if(rpe==null || rpe<6 || rpe>10) return [];
+      const rpe=num(r.rpeEj&&r.rpeEj[n]) ?? (r.ses==="test" ? null : rpeFb((r.fbs||{})[r.ses]) ?? num(r.feedback&&r.feedback.rpe)); if(rpe==null || rpe<6 || rpe>10) return [];
       return [{f, n, kg, reps, rpe, e1:kg/pctRPE(reps,rpe)*100, nota:(r.notaEj||{})[n]||""}];
     });
   });
@@ -2271,7 +2269,7 @@ function vInfo(){
       <li><b>Semáforo diario</b>: tu HRV (media de 7 días frente a tus 2 meses anteriores: normal = verde, algo baja = ámbar, muy baja = rojo; sin noches recientes manda tu check-in) + sueño (menos de 6 h = ámbar) + fatiga acumulada + piernas + rodilla (0-10: más de 2 = parar) + cómo fue ayer (tu feedback o Garmin). Ámbar: una serie menos y −5 % de peso / −3 % de vatios. Rojo: movilidad o rodaje suave.</li>
       <li><b>Detector de síntomas</b>: cada mañana compara tus 3 últimas noches con lo normal en ti (pulso en reposo y HRV). Dos señales = ámbar y te pregunta si estás malo; señales fuertes = rojo.</li>
       <li><b>Enfermo</b>: esos días no hay plan ni bici en Garmin. La vuelta dura tantos días como estuviste malo (de 3 a 7): la primera mitad solo suave y el resto sin series intensas. Lo que te perdiste no se recupera.</li>
-      <li><b>Pesos que aprenden</b> (ejercicios básicos): RPE ≤7,5 → +2,5 kg la próxima vez · RPE 8-9 → mismo peso · RPE ≥9,5 → −2,5 kg. Manda el RPE del ejercicio sobre el de la sesión.</li>
+      <li><b>Pesos que aprenden</b> (ejercicios básicos): con la carita del gimnasio. «Muy bien» → +2,5 kg la próxima vez · «Bien», «Normal» o «Flojo» → mismo peso · «Fatal», o «Más duro» en el resumen del día → −2,5 kg.</li>
       <li><b>Descarga</b>: cada 4.ª semana, −10 % de peso y una serie menos.</li>
       <li><b>Bloques</b>: ${B.map(x=>`${x[0]} (${x[2]})`).join(" → ")}. Cada uno en ciclos de 3 semanas de carga + 1 de descarga.</li>
     </ul></details>
@@ -2694,10 +2692,6 @@ app.addEventListener("change",e=>{
     saveReg(r.fecha); renderPend=true; return; }
   if(el.dataset.sf){ const [sid,campo]=el.dataset.sf.split(":"), ff=iso(fecha(i)), r=REG[ff]||(REG[ff]={fecha:ff}); r.fbs=r.fbs||{}; const x=r.fbs[sid]=r.fbs[sid]||{};
     const v=el.value.trim(); if(v) x[campo]=v; else delete x[campo]; if(!Object.keys(x).length) delete r.fbs[sid]; saveReg(ff); renderPend=true; return; }
-  if(el.dataset.rpeej!==undefined){
-    const ex=sesionVista().ej[+el.dataset.rpeej], r=tocar(i); r.rpeEj=r.rpeEj||{};
-    const v=el.value.trim(); if(v) r.rpeEj[ex.n]=v; else delete r.rpeEj[ex.n];
-    saveReg(r.fecha); return; }
   if(el.id==="readiness"||el.id==="sueno"){
     const r=tocar(i); r.checkin={...(r.checkin||{})}; const v=el.value.trim();
     if(v) r.checkin[el.id]=v; else delete r.checkin[el.id];
