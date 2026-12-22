@@ -5,7 +5,7 @@ const SEMANA_TIPO = [["fb","s2"],["na","r1"],["fa"],["fc","s1"],["nb"],["larga",
 const SEMANA_VAC = [[],[],[],[],[],[],[]];   // hasta el 11 de enero, sin plan: entrena por su cuenta
 const TOPE = () => A.topeCarrera || 30;
 const esCorrer = a => /run/i.test(a.tipo||""), esNadar = a => /swim/i.test(a.tipo||"");
-const ritmoTxt = s => `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
+const ritmoTxt = x => { const s=Math.round(x); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; };
 const durPasos = ps => Math.round(ps.reduce((a,p)=>a+p.reps*p.min+(p.rec?(p.reps-1)*p.rec:0),0));
 const kmPasos = ps => ps.reduce((a,p)=>a+p.reps*p.min*60/p.seg+(p.rec?(p.reps-1)*p.rec*60/345:0),0);
 const kmTxt = k => fmtKg(Math.round(k*10)/10);
@@ -169,7 +169,7 @@ function vsCarrera(s,a){
   if(pk && km>pk*1.15) v.push(`<b class="up">⚠️ Más larga:</b> ${kmTxt(km)} km en vez de ${kmTxt(pk)}.`);
   return `<div class="cmp"><b>📊 Previsto vs hecho</b><table><tr><td></td><td class="muted small">Previsto</td><td class="muted small">Hecho</td></tr>
     <tr><td>Distancia</td><td class="muted">${kmTxt(pk)} km</td><td>${kmTxt(km)} km</td></tr>${seg?`<tr><td>Ritmo medio</td><td class="muted">—</td><td>${ritmoTxt(seg)}/km</td></tr>`:""}
-    ${fc?`<tr><td>Pulso medio</td><td class="muted">${suave?"≤ "+techo:"—"}</td><td>${Math.round(fc)} ppm</td></tr>`:""}</table><div style="margin-top:6px">${v.join("<br>")||`<b class="ok">✅ Según lo previsto.</b>`}</div></div>`;
+    ${fc?`<tr><td>Pulso medio</td><td class="muted">${suave?"≤ "+techo:"—"}</td><td>${Math.round(fc)} ppm</td></tr>`:""}</table><div style="margin-top:6px">${v.join("<br>")||`<b class="ok">✅ Según lo previsto.</b>`}</div></div>${vDetalle(a)}`;
 }
 function vTope(L){ const k=kmSemana(L), T=TOPE(), p=x=>Math.min(100,x/T*100);
   return `<div class="card"><div class="row between"><b>🏃 Carrera esta semana</b><span>${kmTxt(k.hecho)} de ${T} km</span></div>
@@ -186,6 +186,37 @@ function vSens(id,r){ const x=(r.fbs||{})[id]||{};
 const vFbSesion = (s,r) => s.dur ? vSens(s.id,r) : "";
 const idAct = a => "act-"+String(a.id??a.fecha).replace(/\W/g,"");
 const ICO_ACT={bici:"🚴",carrera:"🏃",natacion:"🏊",fuerza:"🏋️",yoga:"🧘"};
+/* ---- detalle de cada entreno (sync/detalle.py): bloques o tramos, pulso por zonas y desacople ---- */
+const r100 = v => ritmoTxt(100/v)+"/100 m", durSeg = x => x<90 ? Math.round(x)+'"' : ritmoTxt(x);
+function zonasPulso(z){ const T=z.reduce((t,x)=>t+x,0), C=["#6b7280","#3b82f6","#22c55e","#f59e0b","#ef4444"]; if(T<300) return "";
+  return `<div style="margin-top:10px"><div class="muted small">Minutos en cada zona de pulso</div>
+    <div style="display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 4px">${z.map((x,k)=>x/T>.01?`<i style="flex:${x};background:${C[k]}"></i>`:"").join("")}</div>
+    <div class="small" style="display:flex;flex-wrap:wrap;gap:2px 12px">${z.map((x,k)=>x>=30?`<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${C[k]}"></i> Z${k+1} ${Math.round(x/60)}'</span>`:"").join("")}</div></div>`; }
+function vDetalle(a){
+  const d=a.raw&&a.raw.detalle, t=tipoAct(a); if(!d) return "";
+  const nado=t==="natacion", bici=t==="bici", series=(d.bloques||[]).length>1 && d.desacople==null;
+  let filas, que;
+  if(series){ que="Bloque"; filas=d.bloques; }
+  else if(nado){ que="Tramo"; filas=(d.tramos||[]).filter(x=>x.trabajo&&x.m); }
+  else if((d.km||[]).length>1){ que="Km"; filas=d.km.map(x=>({...x,v:1000/x.s})); }
+  else { que="Tramo"; filas=(d.tramos||[]).filter(x=>x.s>=60); if(filas.length<2) filas=[]; }
+  const val=x=>bici?(x.w?x.w+" W":"–"):x.v?(nado?r100(x.v):ritmoTxt(1000/x.v)+"/km"):"–", MAX=12;
+  const dur=x=>que==="Km"?"":nado?`${x.m} m · `:`${x.reps>1?x.reps+" × "+durSeg(x.s/x.reps):durSeg(x.s)} · `;
+  const fila=(x,k)=>`<tr><td>${k+1}</td><td>${dur(x)}${val(x)}</td><td>${x.fc?x.fc+(series&&x.fc_fin?" → "+x.fc_fin:"")+" ppm":"–"}</td></tr>`;
+  const v=[];
+  if(d.desacople!=null){ const x=d.desacople, n=fmtKg(Math.abs(x));
+    v.push(x<=-5?`<b>🫀 Desacople −${n} %:</b> fuiste mejor en la segunda mitad. Suele pasar si empiezas suave, hay cuestas o cambias de ritmo.`
+      : x<5?`<b class="ok">🫀 Desacople ${x<0?"−":""}${n} %:</b> pulso estable de principio a fin. Buena base.`
+      : x<=8?`<b class="up">🫀 Desacople ${n} %:</b> el pulso subió un poco para el mismo ${bici?"esfuerzo":"ritmo"}. Normal en sesiones largas.`
+      : `<b class="up">🫀 Desacople ${n} %:</b> el pulso subió bastante para el mismo ${bici?"esfuerzo":"ritmo"}: calor, poca comida o bebida, cuestas o cansancio.`); }
+  if(!d.con_pulso) v.push(`<b class="up">⚠️ Sin pulso:</b> este entreno no tiene pulso, así que no se ve cuánto te costó.`);
+  const zonas=d.zonas_fc?zonasPulso(d.zonas_fc):"";
+  if(!filas.length && !v.length && !zonas) return "";
+  return `<div class="cmp"><details class="det"><summary style="margin:0"><b>🔍 Ver detalle</b></summary>
+    ${filas.length?`<table><tr><td class="muted small">${que}</td><td class="muted small">${bici?"Vatios":"Ritmo"}</td><td class="muted small">Pulso${series?" medio → final":""}</td></tr>${filas.slice(0,MAX).map(fila).join("")}</table>
+      ${filas.length>MAX?`<div class="muted small" style="margin-top:4px">Y ${filas.length-MAX} más.</div>`:""}`:""}
+    ${zonas}${v.map(x=>`<div style="margin-top:8px">${x}</div>`).join("")}</details></div>`;
+}
 /* Actividades de Garmin del día que no son ninguna sesión prevista: se enseñan y se valoran igual */
 function vExtras(acts, lista, f, r){
   const gym=lista.find(x=>x.tipo==="fuerza"), extra=acts.filter(a=>!(gym && tipoAct(a)==="fuerza") && !lista.some(x=>x.tipo==="yoga"&&tipoAct(a)==="yoga"));
@@ -193,7 +224,7 @@ function vExtras(acts, lista, f, r){
   return extra.map((a,k)=>`<div class="card"><div class="row between"><div><div class="muted small">${k===0&&falta.length?`Hiciste esto · sin hacer: ${falta.map(x=>x.titulo).join(", ")}`:diaLibre(new Date(f+"T00:00:00"))?"Por tu cuenta":"Fuera del plan"}</div>
       <h3>${ICO_ACT[tipoAct(a)]||"✅"} ${esc(a.nombre||a.tipo)}</h3></div><b>${hm(a.duracion_s||0)}</b></div>
     <div class="muted small" style="margin-top:4px">${[a.distancia_m?(tipoAct(a)==="natacion"?Math.round(a.distancia_m)+" m":kmTxt(a.distancia_m/1000)+" km"):"",a.fc_media?Math.round(a.fc_media)+" ppm":"",a.potencia_norm?Math.round(a.potencia_norm)+" W":"",a.carga?"carga "+Math.round(a.carga):""].filter(Boolean).join(" · ")}</div>
-    ${vSens(idAct(a),r)}</div>`).join("");
+    ${vDetalle(a)}${vSens(idAct(a),r)}</div>`).join("");
 }
 function vPreguntas(){
   const todas=Object.values(REG).flatMap(r=>r.preguntas||[]).sort((a,b)=>a.t<b.t?1:-1).slice(0,4), R=A.respuestas||{};

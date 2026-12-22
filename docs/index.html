@@ -270,7 +270,7 @@ nav button.on{color:var(--accent)}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <!-- al cambiar estos dos archivos, sube el número: así el móvil no usa una copia vieja -->
-<script src="plan-triatlon.js?v=3"></script>
+<script src="plan-triatlon.js?v=4"></script>
 <script>
 /* =====================================================================
    CLAUDE COACH · dashboard
@@ -288,7 +288,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="3";   // la misma que en version.json
+const VERSION="4";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
@@ -938,7 +938,7 @@ function vsBici(s,a){
     ${a.fc_media?fila("Pulso medio", esZ2&&zf[1]?"≤ "+zf[1]+" ppm":"—", Math.round(a.fc_media)+" ppm"):""}
     </table><div style="margin-top:6px">${txt}</div>${detalleBici(s,a)}</div>`;
 }
-// Detalle por intervalos (Garmin: vueltas + pulso segundo a segundo, calculado en sync/strava.py)
+// Detalle por intervalos (Garmin: vueltas + pulso segundo a segundo, calculado en sync/detalle.py)
 const segTxt = x => x<90 ? Math.round(x)+'"' : Math.round(x/60)+"'";
 function detalleBici(s,a){
   const d=a.raw&&a.raw.detalle; if(!d) return "";
@@ -960,7 +960,7 @@ function detalleBici(s,a){
         : `<b class="up">❤️ Deriva alta:</b> +${dF} ppm del primer al último bloque con los mismos vatios. Puede ser calor, poca bebida o cansancio acumulado: el coach lo tendrá en cuenta.`);
     }
   }
-  if(d.desacople!=null && (esZ2 || !B.length)){
+  if(d.desacople!=null){
     const x=d.desacople;
     v.push(x<5?`<b class="ok">🫀 Desacople ${x} %:</b> el pulso apenas subió para los mismos vatios. Base aeróbica sólida.`
       : x<=8?`<b class="up">🫀 Desacople ${x} %:</b> aceptable; en salidas largas es normal que suba algo. Por debajo de 5 % = base muy sólida.`
@@ -1000,7 +1000,7 @@ function tarjetaSesion(ses,f,r,primeraBici,act){
     <div class="row between"><div>${ses.momento||ses.opcional?`<div class="muted small">${[ses.momento==="mañana"?"🌅 Mañana":ses.momento?"🌆 Tarde":"",ses.opcional?"Opcional":""].filter(Boolean).join(" · ")}</div>`:""}<h3>${ses.ico} ${ses.titulo}</h3><div class="muted small">${ses.sub}</div></div>
     <div style="text-align:right">${ses.dur?`<b>${ses.dur}'</b><br>`:""}<span class="pill ${ses.int}">${ses.int}</span></div></div>
     ${ses.obj?`<div class="obj">🎯 <b>Objetivo:</b> ${ses.obj}</div>`:""}
-    ${ses.tipo==="bici"&&act?vsBici(ses,act):ses.tipo==="carrera"&&act?vsCarrera(ses,act):ses.tipo==="natacion"&&act?`<div class="cmp">✅ Hecha: ${Math.round(act.distancia_m||0)} m en ${hm(act.duracion_s||0)}</div>`:ses.tipo==="fuerza"?vsFuerza(ses,r,f):""}
+    ${ses.tipo==="bici"&&act?vsBici(ses,act):ses.tipo==="carrera"&&act?vsCarrera(ses,act):ses.tipo==="natacion"&&act?`<div class="cmp">✅ Hecha: ${Math.round(act.distancia_m||0)} m en ${hm(act.duracion_s||0)}</div>${vDetalle(act)}`:ses.tipo==="fuerza"?vsFuerza(ses,r,f):""}
     <div style="margin-top:10px">${ses.tipo==="fuerza"?vFuerza(ses,r):ses.tipo==="bici"?vBici(ses,f,!primeraBici):ses.tipo==="carrera"?vCarrera(ses,f,true):ses.maq?vMaq(ses):`<p>${ses.texto}</p>`}</div>
     ${ses.nota?`<p class="muted small">💡 ${ses.nota}</p>`:""}
     ${vFbSesion(ses,r)}
