@@ -157,7 +157,7 @@ def datos():
         "nota": "Semanas: si no hay fila, se usa la semana tipo de DEF_DIAS. "
                 "registros.fbs = RPE y comentario de cada sesión; registros.noche = estiramientos; registros.preguntas = preguntas al coach. "
                 "Carrera: tope de 30 km por semana con el brick. raw.vatios: kickr o sram (sram marca ~18 W más; no compararlos). "
-                "registros: feedback (rpe, cumpl, com), checkin (piernas de 1 a 5: 1 = cargadas, 5 = perfectas; rodilla = dolor de rodilla de 0 a 10, más de 2 = no se entrena; sueno = horas que dice haber dormido: su Garmin suele marcar de menos, usa el punto medio entre las dos), pesos reales, rpeEj, sets. "
+                "registros: feedback (rpe, cumpl, com), checkin (piernas de 1 a 6: 1 = muy cargadas, 6 = perfectas; rodilla = dolor guardado de 0 a 10, más de 2 = no se entrena. El atleta ve las dos de 0 a 5: fatiga = 6 - piernas, dolor = rodilla / 2 hacia arriba; háblale siempre en esa escala, donde 2 o más de rodilla = parar; sueno = horas que dice haber dormido: su Garmin suele marcar de menos, usa el punto medio entre las dos), pesos reales, rpeEj, sets. "
                 "actividades: carga = TSS estimado; raw.detalle (bici, carrera y natación) = tramos [{s segundos, m metros, w vatios, v m/s, fc pulso medio, "
                 "fcmax, cad, trabajo}], bloques de trabajo (bici ≥88 % FTP; carrera: más rápido que la media) [{reps, s, w, v, fc, fc_ini, fc_fin}], "
                 "km (carrera) [{s, fc}], zonas_fc = segundos en Z1-Z5 de pulso, desacople % (Pa:HR, deriva del pulso "
