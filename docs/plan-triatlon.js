@@ -224,7 +224,7 @@ function vExtras(acts, lista, f, r){
   return extra.map((a,k)=>`<div class="card"><div class="row between"><div><div class="muted small">${k===0&&falta.length?`Hiciste esto · sin hacer: ${falta.map(x=>x.titulo).join(", ")}`:diaLibre(new Date(f+"T00:00:00"))?"Por tu cuenta":"Fuera del plan"}</div>
       <h3>${ICO_ACT[tipoAct(a)]||"✅"} ${esc(a.nombre||a.tipo)}</h3></div><b>${hm(a.duracion_s||0)}</b></div>
     <div class="muted small" style="margin-top:4px">${[a.distancia_m?(tipoAct(a)==="natacion"?Math.round(a.distancia_m)+" m":kmTxt(a.distancia_m/1000)+" km"):"",a.fc_media?Math.round(a.fc_media)+" ppm":"",a.potencia_norm?Math.round(a.potencia_norm)+" W":"",a.carga?"carga "+Math.round(a.carga):""].filter(Boolean).join(" · ")}</div>
-    ${vDetalle(a)}${vSens(idAct(a),r)}</div>`).join("");
+    ${vDetalle(a)}${vSens(idAct(a),r)}${botonAna(a)}</div>`).join("");
 }
 function vPreguntas(){
   const todas=Object.values(REG).flatMap(r=>r.preguntas||[]).sort((a,b)=>a.t<b.t?1:-1).slice(0,4), R=A.respuestas||{};
@@ -239,21 +239,3 @@ const MOV_NO = new Set(["c_couch","c_sent","c_rana","c_cossack","t_dedos","c_pal
 /* Pausa para colocarse entre posturas (s): cambio de lado o de ejercicio. Cuenta en la duración que se enseña. */
 const pausaMov = (a,b) => a.id===b.id ? 5 : 8;
 const segMov = F => F.seg + F.pasos.slice(1).reduce((t,p,i)=>t+pausaMov(F.pasos[i],p),0);
-/* ---- 🌙 noche: 10' de cuerpo entero para triatlón. De pie → rodillas → tumbado → respirar, para moverse poco. Dos versiones alternas ---- */
-const NOCHE = [
-  [["t_gemelo",30],["c_flexor",40],["e_thread",30],["e_gato",35],["p_isquio",35],["c_fig4",35],["c_rotint",40],["e_rodpecho",30],["r_90",60]],
-  [["t_soleo",30],["h_pec",30],["c_flexor",40],["e_gato",35],["e_cobra",30],["e_libro",30],["p_isquio",35],["c_fig4",35],["r_90",60]]];
-const nocheDe = f => (REG[f]||{}).noche || null;
-function flujoNoche(f){
-  const l=NOCHE[Math.round(new Date(f+"T12:00:00")/864e5)%2];
-  const pasos=l.flatMap(([id,s])=>MOV[id].l===2?[{id,lado:"derecho",s},{id,lado:"izquierdo",s}]:[{id,s}]);
-  return {focos:[], ids:l.map(x=>x[0]), pasos, seg:pasos.reduce((a,p)=>a+p.s,0)};
-}
-function vNoche(f, detalle){
-  const F=flujoNoche(f), n=nocheDe(f), L=lunesDe(new Date(f+"T00:00:00")); let dias=0; for(let k=0;k<7;k++) if((nocheDe(iso(masDias(L,k)))||{}).fin) dias++;
-  return `<div class="card"><div class="row between" style="gap:10px"><span>🌙 <b>Estirar antes de dormir</b><br><span class="muted small">${n&&n.fin?"✓ Hecho":`${Math.round(segMov(F)/60)}' · piernas, cadera, lumbar y espalda`} · ${dias} de 7 noches</span></span>
-    <button class="btn small" data-noche="1">${n&&n.fin?"Repetir":"▶️ Empezar"}</button></div>
-    ${detalle?`<details style="margin-top:8px"><summary class="small">Ver los ${F.ids.length} ejercicios</summary><ul class="claves">${F.ids.map(id=>{ const p=F.pasos.find(x=>x.id===id); return `<li>${MOV[id].n} · ${p.s}"${p.lado?" por lado":""}</li>`; }).join("")}</ul></details>
-    <p class="small" style="margin:8px 0 0">Pulsa Empezar y sigue el vídeo: el tiempo y los cambios van solos. Un pitido suave avisa de cada cambio y tienes unos segundos para colocarte.</p>
-    <p class="muted small" style="margin:8px 0 0">Suave y respirando lento: tensión agradable, nunca dolor. En el flexor de cadera, pon un cojín bajo la rodilla; si molesta, sáltatelo.</p>`:""}</div>`;
-}
