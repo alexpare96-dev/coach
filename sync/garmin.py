@@ -52,6 +52,11 @@ def sin_duplicados(acts):
     return sorted(quedan, key=_ini)
 
 
+def copias(todas, filas):
+    """Ids de las grabaciones repetidas que no se han elegido."""
+    return sorted({int(str(a["id"]).lstrip("i")) for a in todas} - {f["id"] for f in filas})
+
+
 def fila_actividad(a):
     return {"id": int(str(a["id"]).lstrip("i")), "fuente": "garmin", "fecha": a["start_date"], "tipo": a.get("type"),
             "nombre": a.get("name"), "duracion_s": a.get("moving_time"), "distancia_m": a.get("distance"),
@@ -70,7 +75,7 @@ def fila_descanso(d):
 
 
 def main():
-    from comun import ahora, comprobar_entorno, guardar, leer, peticion, usuario_por_email
+    from comun import URL, _cab, ahora, comprobar_entorno, guardar, leer, peticion, usuario_por_email
     comprobar_entorno("INTERVALS_API_KEY", "COACH_EMAIL")
     u = usuario_por_email(os.environ["COACH_EMAIL"])
     if not u:
@@ -87,9 +92,13 @@ def main():
         return r.json()
 
     noches = [f for f in map(fila_descanso, pedir("wellness")) if f]
-    acts = [fila_actividad(a) for a in sin_duplicados(pedir("activities"))]
+    todas = pedir("activities")
+    acts = [fila_actividad(a) for a in sin_duplicados(todas)]
     guardar("oura_diario", [{**f, "user_id": u["id"], "actualizado": ahora()} for f in noches], "user_id,fecha")
     guardar("actividades", [{**f, "user_id": u["id"]} for f in acts], "user_id,id")
+    # Una copia que ya se guardó otro día puede perder ahora (p. ej. llega después la de Zwift): se retira
+    for i in copias(todas, acts):
+        peticion("DELETE", f"{URL}/rest/v1/actividades?user_id=eq.{u['id']}&id=eq.{i}", headers=_cab()).raise_for_status()
     print(f"Garmin ✓ {len(noches)} noches, {len(acts)} actividades")
 
 
