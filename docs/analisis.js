@@ -58,6 +58,7 @@ function vResultado(x){
   return `<div class="card nota"><div class="muted small">Análisis de Claude</div><h3 style="margin-top:2px">${esc(r.titular)}</h3><p>${esc(r.resumen)}</p>
     ${lista("✅","Ha ido bien",r.bien)}${lista("⚠️","A mejorar",r.mejorar)}${lista("🔍","Para revisar",r.revisar)}
     <div style="margin-top:14px"><b>${T[0]} ${T[1]}</b><p>${esc((r.tendencia||{}).texto)}</p></div>
+    ${(r.detalles||[]).length?`<div style="margin-top:14px"><b>🔍 A fondo</b>${r.detalles.map((y,k)=>`<details class="explica" ${k?"":"open"}><summary>${esc(y.tema)}</summary><p>${esc(y.texto)}</p></details>`).join("")}</div>`:""}
     <div style="margin-top:14px"><b>👉 Y ahora</b><p>${esc(r.siguiente)}</p></div>
     ${r.pregunta?`<div style="margin-top:14px"><b>💬 Claude te pregunta</b><p>${esc(r.pregunta)}</p><p class="muted small">Contesta abajo o añádelo a tu comentario y vuelve a analizar.</p></div>`:""}</div>`; }
 function vActividad(){
@@ -65,19 +66,21 @@ function vActividad(){
   const lento=pend&&anaMin(x)>20, err=anaErr||(x&&x.estado==="error"?ERR_ANA[(x.resultado||{}).error]||ERR_ANA.otro:"");
   return `<button class="btn ghost small" data-actx="1">← Volver</button>
   <div class="card" style="margin-top:12px"><div class="muted small">${lineaAct(a)}</div><h3>${ICO_ACT[tipoAct(a)]||"✅"} ${esc(a.nombre||a.tipo)}</h3>
-    <div class="muted small" style="margin-top:4px">${[a.fc_media?Math.round(a.fc_media)+" ppm":"",a.potencia_norm?Math.round(a.potencia_norm)+" W":"",a.carga?"carga "+Math.round(a.carga):""].filter(Boolean).join(" · ")}</div>${vDetalle(a)}</div>
+    <div class="muted small" style="margin-top:4px">${[a.fc_media?Math.round(a.fc_media)+" ppm":"",a.potencia_norm?Math.round(a.potencia_norm)+" W":"",a.carga?"carga "+Math.round(a.carga):""].filter(Boolean).join(" · ")}</div></div>
   ${hay?vResultado(x):""}
   ${pend?`<div class="card"><b>⏳ ${hay&&sinResp.length?"Claude está contestando…":"Claude está analizando…"}</b><p class="muted small" style="margin:6px 0 0">${lento?"Está tardando más de lo normal. Puedes volver a pedirlo.":"Suele tardar unos minutos. Puedes cerrar la app: se guarda solo."}</p>
     ${lento?`<button class="btn ghost small" style="margin-top:10px" data-anago="1">Pedir otra vez</button>`:""}</div>`:""}
+  ${hay?"":vCompleto(a)}
   ${err?`<div class="card warn"><b>⚠️ ${err}</b></div>`:""}
-  ${pend?"":`<div class="card"><h3>${hay?"Tu valoración":"¿Cómo ha ido?"}</h3>
+  ${pend||!ANALIZABLE(a)?"":`<div class="card"><h3>${hay?"Tu valoración":"¿Cómo ha ido?"}</h3>
     ${barraAna("sens","¿Cómo te has sentido?",p.sens,5,SENT,"fatal","muy bien")}${barraAna("rpe","¿Cómo de duro ha sido?",p.rpe?Math.round(p.rpe):null,10,ESF,"muy suave","al máximo")}
     <label class="f" style="margin-top:14px">Comentario (opcional)</label><textarea data-an="com" maxlength="1500" placeholder="Sensaciones, rodilla, calor, si ibas en grupo, qué comiste…">${esc(p.com||"")}</textarea>
-    ${!hay||cambia||err?`<button class="btn" style="margin-top:12px" data-anago="1" ${UI.anaEnvia?"disabled":""}>${UI.anaEnvia?"Enviando…":hay?"🧠 Volver a analizar":"🧠 Analizar"}</button>`:""}</div>`}
+    ${!hay||cambia||err||!x.resultado.detalles?`<button class="btn" style="margin-top:12px" data-anago="1" ${UI.anaEnvia?"disabled":""}>${UI.anaEnvia?"Enviando…":hay?"🧠 Volver a analizar":"🧠 Analizar"}</button>`:""}</div>`}
   ${hay?`<div class="card"><h3>💬 Pregúntale al coach</h3>
     ${(x.preguntas||[]).map(q=>`<div class="bit"><b>${esc(q.q)}</b><div class="${(x.respuestas||{})[q.t]?"":"muted small"}">${(x.respuestas||{})[q.t]?parrafos(x.respuestas[q.t]):"⏳ Pendiente de respuesta"}</div></div>`).join("")}
     <textarea id="ana-preg" maxlength="800" placeholder="Ej.: ¿por qué subió tanto el pulso al final?" style="margin-top:8px">${esc(UI.anaPreg||"")}</textarea>
-    <button class="btn small" data-anapreg="1" style="margin-top:8px" ${UI.anaEnvia?"disabled":""}>Preguntar</button></div>`:""}`;
+    <button class="btn small" data-anapreg="1" style="margin-top:8px" ${UI.anaEnvia?"disabled":""}>Preguntar</button></div>`:""}
+  ${hay?vCompleto(a):""}`;
 }
 // Portada: lo más útil del último análisis y, si hay un entreno reciente sin analizar, un acceso directo
 function vAnaInicio(){
@@ -89,8 +92,8 @@ function vAnaInicio(){
     +(nuevo?`<div class="card row between" style="gap:10px;margin-top:12px"><span><b>${ICO_ACT[tipoAct(nuevo)]} ${esc(nuevo.nombre||nuevo.tipo)}</b><br><span class="muted small">${lineaAct(nuevo)} · sin analizar</span></span><button class="btn small" data-act="${nuevo.id}">Analizar</button></div>`:"");
 }
 function vMisEntrenos(){
-  const L=ACT.filter(ANALIZABLE).reverse(), n=UI.nAct||10; if(!L.length) return ""; let mes="";
-  return `<div class="card" style="margin-top:14px"><h3>📋 Mis entrenos</h3><p class="muted small" style="margin:4px 0 0">Toca uno para ver el detalle y analizarlo.</p>
+  const L=ACT.filter(a=>ANALIZABLE(a)||["fuerza","yoga"].includes(tipoAct(a))).reverse(), n=UI.nAct||10; if(!L.length) return ""; let mes="";
+  return `<div class="card" style="margin-top:14px"><h3>📋 Mis entrenos</h3><p class="muted small" style="margin:4px 0 0">Toca uno para verlo al completo y analizarlo.</p>
     ${L.slice(0,n).map(a=>{ const m=new Date(fechaAct(a)+"T00:00:00").toLocaleDateString("es-ES",{month:"long",year:"numeric"}), cab=m!==mes?`<div class="muted small" style="margin:12px 0 2px">${m[0].toUpperCase()+m.slice(1)}</div>`:""; mes=m; const x=ANA[a.id];
       return `${cab}<button class="filact" data-act="${a.id}"><span class="ico">${ICO_ACT[tipoAct(a)]}</span><span class="tx"><b>${esc(a.nombre||a.tipo)}</b><span class="muted small">${lineaAct(a)}</span></span><span class="small ${anaLista(x)?"":"muted"}">${x&&x.estado==="pendiente"?"⏳":anaLista(x)?"🧠":""} ›</span></button>`; }).join("")}
     ${L.length>n?`<button class="btn ghost small" style="margin-top:10px" data-actmas="1">Ver más</button>`:""}</div>`;
