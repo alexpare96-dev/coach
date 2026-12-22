@@ -73,7 +73,7 @@ function vAvanzado(a,d){
     ...(corre?[["Contacto",y=>y.contacto&&nES(y.contacto)],["Rebote",y=>y.rebote&&nES(y.rebote/10,1)],["Zancada",y=>y.zancada&&nES(y.zancada,2)]]:[]),["Resp.",y=>y.resp&&nES(y.resp)]]),true);
   const ban=x.bandas&&plegado(corre?"Pulso y técnica a cada ritmo":"Pulso a cada potencia",tabla(x.bandas,[[corre?"/km":"W",y=>corre?relojS(y.ritmo_s):y.w],["Tiempo",y=>relojS(y.s)],["Pulso",y=>y.fc],["Cad.",y=>y.cad],...(corre?[["Contacto",y=>y.contacto],["Rebote",y=>y.rebote&&nES(y.rebote/10,1)],["Zancada",y=>y.zancada&&nES(y.zancada,2)]]:[]),["Resp.",y=>y.resp&&nES(y.resp)]])+`<p class="muted small">Solo cuando llevabas al menos un minuto al mismo esfuerzo. Es lo que se compara entre entrenos.</p>`);
   const sub=x.subidas&&plegado("Subidas",tabla(x.subidas,[["Min.",y=>y.min],["Tiempo",y=>relojS(y.s)],["Subida",y=>y.subida+" m"],["Pend.",y=>nES(y.pendiente,1)+" %"],["W",y=>y.w],["Pulso",y=>y.fc],["Subida/hora",y=>nES(y.vam)+" m"]]));
-  return h||reps||ban||sub?`<div class="card"><h3>Análisis avanzado</h3>${h}<div style="margin-top:14px">${reps||""}${ban||""}${sub||""}</div></div>`:"";
+  return h||reps||ban||sub?`${h}<div style="margin-top:14px">${reps||""}${ban||""}${sub||""}</div>`:"";
 }
 
 function htmlCompleto(a,d){
@@ -95,11 +95,10 @@ function htmlCompleto(a,d){
   const durT=s=>s<60?s+" s":s/60+" min", disT=m=>m==1609?"1 milla":m==21097?"Media":m>=1000?m/1000+" km":m+" m";
   const mj=d.curva_w?tabla(Object.entries(d.curva_w),[["Duración",y=>durT(+y[0])],["Mejor potencia",y=>y[1]+" W"],["W/kg",y=>A.peso?nES(y[1]/A.peso,1):null]]):d.mejores?tabla(Object.entries(d.mejores).sort((p,q)=>p[0]-q[0]),[["Distancia",y=>disT(+y[0])],["Mejor tiempo",y=>relojS(y[1])],["Ritmo",y=>ritmoDep(y[0]/y[1],t)]]):"";
   const cad=d.cadencias&&barras(d.cadencias,corre?["Menos de 120","120 a 159","160 a 164","165 a 169","170 a 174","175 a 179","180 o más"]:["Sin pedalear","1 a 59","60 a 69","70 a 79","80 a 89","90 a 99","100 o más"],["#cf8a00"]);
-  return `<div class="card"><h3>El entreno al completo</h3>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;margin-top:12px">${kp.map(([n,v],i)=>`<div><div class="muted small">${n}</div><b>${v}</b></div>`).join("")}</div>
-    ${ks.length?`<h3 style="margin:20px 0 0">Gráficas</h3><p class="muted small" style="margin:4px 0 0">Toca o desliza para ver cada momento.${work.length&&!nada?" Franjas: tus intervalos fuertes.":""}</p>${graficas(d,t,ks.slice(0,4),"g1")}${ks.length>4?plegado("Más gráficas",graficas(d,t,ks.slice(4),"g2")):""}`:""}</div>
-  ${vAvanzado(a,d)}
-  <div class="card"><h3>Todos los datos</h3>
+  return `${ks.length?`<div class="card"><h3>Gráficos</h3><p class="muted small" style="margin:4px 0 0">Toca o desliza para ver cada momento.${work.length&&!nada?" Franjas: tus intervalos fuertes.":""}</p>${graficas(d,t,ks.slice(0,4),"g1")}${ks.length>4?plegado("Más gráficos",graficas(d,t,ks.slice(4),"g2")):""}</div>`:""}
+  <details class="card" ${ANALIZABLE(a)?"":"open"}><summary><b>Todos los datos</b></summary>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;margin:14px 0">${kp.map(([n,v],i)=>`<div><div class="muted small">${n}</div><b>${v}</b></div>`).join("")}</div>
+    ${vAvanzado(a,d)}
     ${(d.tramos||[]).length>1?plegado(work.length&&!nada?`Intervalos · ${work.length} fuertes`:"Tramos",tabla(d.tramos,colT)+`<p class="muted small">Desliza la tabla hacia los lados. ${nada?"":"En negrita, los tramos fuertes."}</p>`,true):""}
     ${P.length?plegado("¿Aguantas hasta el final?",(fat?`<p class="small">${fat}</p>`:"")+tabla(P,colP)+`<p class="muted small">Tu entreno partido en 4. «Rend./latido»: cuanto más alto, más rindes con el mismo pulso.</p>`):""}
     ${d.kms?plegado(bici?"Cada 5 km":"Cada kilómetro",tabla(d.kms,colK)):""}
@@ -107,5 +106,5 @@ function htmlCompleto(a,d){
     ${plegado("Zonas de potencia",d.zonas_w&&barras(d.zonas_w,["Z1","Z2","Z3","Sweet spot","Z4 umbral","Z5","Z6 o más"],["#6b7280","#3b82f6","#22c55e","#f4b740","#f59e0b","#ef4444","#c94cff"]))}
     ${plegado("Cadencia",cad)}${plegado(bici?"Mejores vatios de este entreno":"Mejores tiempos de este entreno",mj)}
     ${d.largos?plegado("Cada largo",tabla(d.largos,[["#",(y,i)=>i+1],["Tiempo",y=>nES(y.s,1)+" s"],["Brazadas",y=>y.braz],["SWOLF",y=>y.swolf],["Estilo",y=>y.estilo]])+`<p class="muted small">SWOLF = segundos + brazadas. Cuanto más bajo, más eficiente.${d.descanso_s?` Descansaste ${relojS(d.descanso_s)} en total.`:""}</p>`):""}
-    ${d.series?plegado("Series del reloj",tabla(d.series,[["#",(y,i)=>i+1],["Ejercicio",y=>y.ejercicio],["Reps",y=>y.reps],["Kg",y=>y.kg],["Tiempo",y=>relojS(y.s)],["Descanso",y=>y.descanso_s!=null?relojS(y.descanso_s):null],["Pulso máx.",y=>y.fcmax]])+`<p class="muted small">El ejercicio y las repeticiones los detecta el reloj y puede fallar.</p>`,true):""}</div>`;
+    ${d.series?plegado("Series del reloj",tabla(d.series,[["#",(y,i)=>i+1],["Ejercicio",y=>y.ejercicio],["Reps",y=>y.reps],["Kg",y=>y.kg],["Tiempo",y=>relojS(y.s)],["Descanso",y=>y.descanso_s!=null?relojS(y.descanso_s):null],["Pulso máx.",y=>y.fcmax]])+`<p class="muted small">El ejercicio y las repeticiones los detecta el reloj y puede fallar.</p>`,true):""}</details>`;
 }

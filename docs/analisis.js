@@ -53,48 +53,35 @@ function botonAna(a){ if(!ANALIZABLE(a)) return ""; const x=ANA[a.id], hay=anaLi
 function barraAna(k,titulo,v,max,txt,a,b){
   return `<div class="barra ${v?"":"vacia"}" style="margin-top:14px"><div class="row between"><label class="f" style="margin:0">${titulo}</label><b class="barra-v">${v?v+" · "+txt[v]:"sin marcar"}</b></div>
     <input type="range" min="1" max="${max}" step="1" value="${v||Math.ceil(max/2)}" data-an="${k}" aria-label="${titulo}"><div class="row between muted small"><span>1 · ${a}</span><span>${max} · ${b}</span></div></div>`; }
-const VERED={forma:["💪","Señales de buena forma"],normal:["✅","Dentro de lo normal"],fatiga:["🔋","Señales de fatiga"],calor:["🥵","Efecto del calor"],mezcla:["⚖️","Señales mezcladas"],sin_datos:["📊","Faltan datos para decidir"]};
-// Cuentas hechas por el programa (no por Claude): mismo ritmo o vatios, sesiones parecidas, fatiga y carga
-function vCalculos(c){
-  if(!c) return ""; const fe=f=>new Date(f+"T00:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}), F=c.a_esfuerzo_fijo||[], w=F[0]&&F[0].w!=null, S=c.series_parecidas||[], P=c.continuos_parecidos||[], K=c.carga, f=c.fatiga, sw=S[0]&&S[0].w!=null;
-  const med=(c.cambio_medio||{}).cambio_fc, r=med==null?null:Math.round(med);
-  return `${F.length?plegado(w?"Pulso a los mismos vatios":"Pulso al mismo ritmo",`${r==null?"":`<p class="small">${r<=-3?`Vas con <b>${-r} pulsaciones menos</b> que en tus últimos días ${w?"a los mismos vatios":"al mismo ritmo"}: buena señal.`:r>=3?`Vas con <b>${r} pulsaciones más</b> que en tus últimos días ${w?"a los mismos vatios":"al mismo ritmo"}.`:`Tu pulso es <b>casi igual</b> que en tus últimos días ${w?"a los mismos vatios":"al mismo ritmo"}.`}</p>`}`
-      +tabla(F,[[w?"W":"/km",y=>w?y.w:relojS(y.ritmo_s)],["Hoy",y=>y.fc],["Antes",y=>y.fc_antes],["Cambio",y=>signo(y.cambio_fc)||"0"],["Cad.",y=>signo(y.cambio_cad)],["Contacto",y=>signo(y.cambio_contacto_pct,0," %")],["Rebote",y=>signo(y.cambio_rebote_pct,0," %")],["Días",y=>y.sesiones]])+`<p class="muted small">«Antes»: lo habitual en hasta 5 entrenos de los últimos 4 meses${w?" con el mismo aparato":""}.</p>`,true):""}
-    ${S.length>1?plegado("Series parecidas",tabla(S,[["Día",y=>fe(y.fecha)],["Series",y=>`${y.n}×${relojS(y.s_media)}`],[sw?"W":"/km",y=>sw?y.w:y.ritmo_s&&relojS(y.ritmo_s)],["Pulso",y=>y.fc],["Deriva",y=>signo(y.deriva_fc)]])):""}
-    ${P.length?plegado("Entrenos continuos parecidos",tabla(P,[["Día",y=>fe(y.fecha)],["/km",y=>y.ritmo_s&&relojS(y.ritmo_s)],["W norm.",y=>y.np],["Pulso",y=>y.fc&&Math.round(y.fc)],["Desacople",y=>signo(y.desacople_pct,1," %")]])):""}
-    ${f?plegado(`Señales de fatiga · ${f.presentes} de ${f.marcadores.length}`,f.marcadores.map(y=>`<div class="row between small" style="gap:10px;margin:7px 0"><span>${y.si?"⚠️":"✓"} ${esc(y.nombre)}</span><b>${esc(String(y.valor).replace(".",",").replace(/^-/,"−"))}</b></div>`).join("")+`<p class="muted small">1 o 2: vigilar. 3 o más: fatiga, toca aflojar 2 o 3 días.</p>`):""}
-    ${K?plegado("Cómo llegabas",[["Forma (42 días)",K.forma_ctl],["Fatiga (7 días)",K.fatiga_atl],["Frescura",signo(K.frescura_tsb)||"0"],["Días duros de los últimos 5",K.dias_duros_de_los_ultimos_5],["Km corriendo esa semana",`${nES(K.km_corriendo_semana,1)} de ${K.tope_km}`]].map(([n,v])=>`<div class="row between small" style="gap:10px;margin:7px 0"><span>${n}</span><b>${v}</b></div>`).join("")+`<p class="muted small">Frescura en negativo: llegabas con cansancio. En positivo: con descanso.</p>`):""}`;
-}
+const ANA_V=2;   // formato corto; los análisis anteriores se pueden rehacer
 function vResultado(x){
-  const r=x.resultado, T=TEND[(r.tendencia||{}).estado]||TEND.sin_datos, lista=(ico,t,l)=>(l||[]).length?`<div style="margin-top:14px"><b>${ico} ${t}</b><ul class="ana">${l.map(y=>`<li>${esc(y)}</li>`).join("")}</ul></div>`:"";
+  const r=x.resultado, tt=(r.tendencia||{}).texto, T=TEND[(r.tendencia||{}).estado]||TEND.sin_datos, bloque=(t,h)=>`<div style="margin-top:16px"><b>${t}</b>${h}</div>`, par=y=>`<p style="margin:4px 0 0">${esc(y)}</p>`;
+  const lista=(t,l)=>(l||[]).length?bloque(t,`<ul class="ana">${l.map(y=>`<li>${esc(y)}</li>`).join("")}</ul>`):"";
   return `<div class="card nota"><div class="muted small">Análisis de Claude</div><h3 style="margin-top:2px">${esc(r.titular)}</h3><p>${esc(r.resumen)}</p>
-    ${r.veredicto?`<div style="margin-top:14px"><b>${(VERED[r.veredicto.estado]||VERED.sin_datos).join(" ")}</b><p>${esc(r.veredicto.texto)}</p></div>`:""}
-    ${lista("✅","Ha ido bien",r.bien)}${lista("⚠️","A mejorar",r.mejorar)}${lista("🔍","Para revisar",r.revisar)}
-    <div style="margin-top:14px"><b>${T[0]} ${T[1]}</b><p>${esc((r.tendencia||{}).texto)}</p></div>
-    ${(r.detalles||[]).length?`<div style="margin-top:14px"><b>🔍 A fondo</b>${r.detalles.map((y,k)=>`<details class="explica" ${k?"":"open"}><summary>${esc(y.tema)}</summary><p>${esc(y.texto)}</p></details>`).join("")}</div>`:""}
-    ${r.calculos&&Object.keys(r.calculos).length?`<div style="margin-top:14px"><b>📏 Comparado con tus otros días</b>${vCalculos(r.calculos)}</div>`:""}
-    <div style="margin-top:14px"><b>👉 Y ahora</b><p>${esc(r.siguiente)}</p></div>
-    ${r.pregunta?`<div style="margin-top:14px"><b>💬 Claude te pregunta</b><p>${esc(r.pregunta)}</p><p class="muted small">Contesta abajo o añádelo a tu comentario y vuelve a analizar.</p></div>`:""}</div>`; }
+    ${lista("✅ Lo que has hecho bien",r.bien)}${lista("⚠️ A mejorar",r.mejorar)}${lista("💡 Que no te preocupe",r.tranquilo)}
+    ${tt?bloque(`${T[0]} ${T[1]}`,par(tt)):""}${r.siguiente?bloque("👉 Para la próxima",par(r.siguiente)):""}
+    ${r.pregunta?bloque("💬 Claude te pregunta",par(r.pregunta)+`<p class="muted small">Contéstale abajo, en «Pregúntale al coach».</p>`):""}
+    ${r.v!==ANA_V&&x.estado!=="pendiente"?`<button class="btn ghost" style="margin-top:14px" data-anago="1" ${UI.anaEnvia?"disabled":""}>🧠 Rehacer con el análisis corto</button>`:""}</div>`; }
 function vActividad(){
   const a=actDe(UI.act), x=ANA[a.id], hay=anaLista(x), pend=x&&x.estado==="pendiente", p=parteDe(a), cambia=hay&&!igual(p,x.datos), sinResp=((x&&x.preguntas)||[]).filter(q=>!(x.respuestas||{})[q.t]);
   const lento=pend&&anaMin(x)>20, err=anaErr||(x&&x.estado==="error"?ERR_ANA[(x.resultado||{}).error]||ERR_ANA.otro:"");
+  const valora=`${barraAna("sens","¿Cómo te has sentido?",p.sens,5,SENT,"fatal","muy bien")}${barraAna("rpe","¿Cómo de duro ha sido?",p.rpe?Math.round(p.rpe):null,10,ESF,"muy suave","al máximo")}
+    <label class="f" style="margin-top:14px">Comentario (opcional)</label><textarea data-an="com" maxlength="1500" placeholder="Sensaciones, rodilla, calor, si ibas en grupo, qué comiste…">${esc(p.com||"")}</textarea>`;
+  const boton=t=>`<button class="btn" style="margin-top:12px" data-anago="1" ${UI.anaEnvia?"disabled":""}>${UI.anaEnvia?"Enviando…":t}</button>`;
+  // Primero el análisis (o el botón para pedirlo), después los gráficos y, plegado, todo lo demás
   return `<button class="btn ghost small" data-actx="1">← Volver</button>
-  <div class="card" style="margin-top:12px"><div class="muted small">${lineaAct(a)}</div><h3>${ICO_ACT[tipoAct(a)]||"✅"} ${esc(a.nombre||a.tipo)}</h3>
-    <div class="muted small" style="margin-top:4px">${[a.fc_media?Math.round(a.fc_media)+" ppm":"",a.potencia_norm?Math.round(a.potencia_norm)+" W":"",a.carga?"carga "+Math.round(a.carga):""].filter(Boolean).join(" · ")}</div></div>
-  ${hay?vResultado(x):""}
+  <div style="margin:14px 2px 12px"><h2 style="margin:0">${ICO_ACT[tipoAct(a)]||"✅"} ${esc(a.nombre||a.tipo)}</h2><div class="muted small" style="margin-top:4px">${lineaAct(a)}</div></div>
+  ${err?`<div class="card warn"><b>⚠️ ${err}</b></div>`:""}
   ${pend?`<div class="card"><b>⏳ ${hay&&sinResp.length?"Claude está contestando…":"Claude está analizando…"}</b><p class="muted small" style="margin:6px 0 0">${lento?"Está tardando más de lo normal. Puedes volver a pedirlo.":"Suele tardar unos minutos. Puedes cerrar la app: se guarda solo."}</p>
     ${lento?`<button class="btn ghost small" style="margin-top:10px" data-anago="1">Pedir otra vez</button>`:""}</div>`:""}
-  ${hay?"":vCompleto(a)}
-  ${err?`<div class="card warn"><b>⚠️ ${err}</b></div>`:""}
-  ${pend||!ANALIZABLE(a)?"":`<div class="card"><h3>${hay?"Tu valoración":"¿Cómo ha ido?"}</h3>
-    ${barraAna("sens","¿Cómo te has sentido?",p.sens,5,SENT,"fatal","muy bien")}${barraAna("rpe","¿Cómo de duro ha sido?",p.rpe?Math.round(p.rpe):null,10,ESF,"muy suave","al máximo")}
-    <label class="f" style="margin-top:14px">Comentario (opcional)</label><textarea data-an="com" maxlength="1500" placeholder="Sensaciones, rodilla, calor, si ibas en grupo, qué comiste…">${esc(p.com||"")}</textarea>
-    ${!hay||cambia||err||!x.resultado.veredicto?`<button class="btn" style="margin-top:12px" data-anago="1" ${UI.anaEnvia?"disabled":""}>${UI.anaEnvia?"Enviando…":hay?"🧠 Volver a analizar":"🧠 Analizar"}</button>`:""}</div>`}
+  ${hay?vResultado(x):""}
+  ${hay||pend||!ANALIZABLE(a)?"":`<div class="card"><h3>¿Cómo ha ido?</h3>${valora}${boton("🧠 Analizar")}</div>`}
   ${hay?`<div class="card"><h3>💬 Pregúntale al coach</h3>
     ${(x.preguntas||[]).map(q=>`<div class="bit"><b>${esc(q.q)}</b><div class="${(x.respuestas||{})[q.t]?"":"muted small"}">${(x.respuestas||{})[q.t]?parrafos(x.respuestas[q.t]):"⏳ Pendiente de respuesta"}</div></div>`).join("")}
     <textarea id="ana-preg" maxlength="800" placeholder="Ej.: ¿por qué subió tanto el pulso al final?" style="margin-top:8px">${esc(UI.anaPreg||"")}</textarea>
     <button class="btn small" data-anapreg="1" style="margin-top:8px" ${UI.anaEnvia?"disabled":""}>Preguntar</button></div>`:""}
-  ${hay?vCompleto(a):""}`;
+  ${vCompleto(a)}
+  ${hay&&!pend?`<details class="card" ${cambia||err?"open":""}><summary><b>Tu valoración</b></summary>${valora}${cambia||err?boton("🧠 Volver a analizar"):`<p class="muted small" style="margin:10px 0 0">Si cambias algo, podrás volver a analizar.</p>`}</details>`:""}`;
 }
 // Portada: lo más útil del último análisis y, si hay un entreno reciente sin analizar, un acceso directo
 function vAnaInicio(){
@@ -105,25 +92,16 @@ function vAnaInicio(){
       <p>${esc(ult.x.resultado.inicio)}</p><button class="btn ghost small" data-act="${ult.a.id}">Ver análisis</button></div>`:"")
     +(nuevo?`<div class="card row between" style="gap:10px;margin-top:12px"><span><b>${ICO_ACT[tipoAct(nuevo)]} ${esc(nuevo.nombre||nuevo.tipo)}</b><br><span class="muted small">${lineaAct(nuevo)} · sin analizar</span></span><button class="btn small" data-act="${nuevo.id}">Analizar</button></div>`:"");
 }
-function vMisEntrenos(){
-  const L=ACT.filter(a=>ANALIZABLE(a)||["fuerza","yoga"].includes(tipoAct(a))).reverse(), n=UI.nAct||5; if(!L.length) return ""; let mes="";
-  return `<div class="card" style="margin-top:14px"><h3>Mis entrenos</h3><p class="muted small" style="margin:4px 0 0">Toca uno para verlo y analizarlo.</p>
-    ${L.slice(0,n).map(a=>{ const m=new Date(fechaAct(a)+"T00:00:00").toLocaleDateString("es-ES",{month:"long",year:"numeric"}), cab=m!==mes?`<div class="muted small" style="margin:12px 0 2px">${m[0].toUpperCase()+m.slice(1)}</div>`:""; mes=m; const x=ANA[a.id];
-      return `${cab}<button class="filact" data-act="${a.id}"><span class="ico">${ICO_ACT[tipoAct(a)]}</span><span class="tx"><b>${esc(a.nombre||a.tipo)}</b><span class="muted small">${lineaAct(a)}</span></span><span class="small ${anaLista(x)?"":"muted"}">${x&&x.estado==="pendiente"?"⏳":anaLista(x)?"🧠":""} ›</span></button>`; }).join("")}
-    ${L.length>n?`<button class="btn ghost small" style="margin-top:10px" data-actmas="1">Ver más</button>`:""}</div>`;
-}
-
 /* ---- acciones ---- */
 const anaApp=document.getElementById("app");
 function anaCampo(k,v){ const a=actDe(UI.act), f=fechaAct(a), r=REG[f]||(REG[f]={fecha:f}), id=claveAct(a); r.fbs=r.fbs||{}; const y=r.fbs[id]=r.fbs[id]||{};
   if(v===""||v==null) delete y[k]; else y[k]=k==="com"?v:k==="rpe"?String(v):+v; if(!Object.keys(y).length) delete r.fbs[id]; saveReg(f); }
 anaApp.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-act],[data-actx],[data-actmas],[data-anago],[data-anapreg]");
+  const b=e.target.closest("[data-act],[data-actx],[data-anago],[data-anapreg]");
   if(!b){ const el=e.target; if(el.dataset.an&&el.type==="range"&&el.isConnected&&el.closest(".barra.vacia")){ anaCampo(el.dataset.an,el.value); render(); } return; }
   const d=b.dataset;
   if(d.act){ UI.act=d.act; UI.actY=window.scrollY; UI.anaPreg=""; anaErr=""; render(); window.scrollTo(0,0); return; }
   if(d.actx){ UI.act=null; render(); window.scrollTo(0,UI.actY||0); return; }
-  if(d.actmas){ UI.nAct=(UI.nAct||5)+20; render(); return; }
   const a=actDe(UI.act); if(!a||UI.anaEnvia) return;
   if(d.anago){ const t=document.querySelector('textarea[data-an="com"]'); if(t) anaCampo("com",t.value.trim()); if(await pedirAna(a)) window.scrollTo(0,0); return; }
   const q=(UI.anaPreg||"").trim(); if(!q) return; const g=UI.anaPreg; UI.anaPreg=""; if(!await pedirAna(a,q)){ UI.anaPreg=g; render(); }

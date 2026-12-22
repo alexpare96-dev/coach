@@ -13,7 +13,7 @@ const kmTxt = k => fmtKg(Math.round(k*10)/10);
 /* ---- piezas ---- */
 const bp = (n,reps,min,lo,hi,z,rec,recW) => ({n,reps,min,lo,hi,z,...(rec?{rec,recW}:{})});           // bici: vatios
 const cp = (n,reps,min,lo,hi,z,seg,rec) => ({n,reps,min,lo,hi,z,seg,...(rec?{rec}:{})});            // carrera: pulso + ritmo orientativo (s/km)
-const kmP = (n,km,lo,hi,z,seg) => cp(n,1,Math.max(1,Math.round(km*seg/60)),lo,hi,z,seg);
+const kmP = (n,km,lo,hi,z,seg) => ({...cp(n,1,Math.max(1,Math.round(km*seg/60)),lo,hi,z,seg),m:Math.round(km*1000)});
 function carrera(id,titulo,obj,int,pasos,mas={}){ return {id, ico:"🏃", tipo:"carrera", momento:"tarde", titulo, obj, int, pasos, dur:durPasos(pasos), sub:`${kmTxt(kmPasos(pasos))} km aprox.`, ...mas}; }
 function rodillo(id,titulo,sub,obj,int,pasos,mas={}){ return {id, ico:"🚴", tipo:"bici", momento:"tarde", fuenteW:"Kickr", titulo:"Rodillo: "+titulo, sub, obj, int, pasos, dur:durPasos(pasos), ...mas}; }
 const CAL = () => bp("Calentamiento progresivo",1,12,120,165,2), FIN = m => bp("Vuelta a la calma",1,m||8,100,130,1);
@@ -28,7 +28,7 @@ function serieCarrera(k,c,desc,sem){
   if(k===0) return carrera("r1","Trote por gusto","Moverte sin mirar el reloj.","baja",[cp("Suave",1,40,130,150,2,325)],{momento:null,opcional:true});
   if(k===1) return sem===1?U(3,8,2):U(3,10,2);
   if(k===2) return c===1?U(2,15,3):c===2?carrera("r1","Carrera: 6 × 1 km","El día de velocidad del ciclo: a 3:50-3:55, iguales de la primera a la última.","alta",
-      [wu(),cp("1 km rápido",6,3.9,172,185,5,233,1.5),cd()]):U(3,12,2);
+      [wu(),{...cp("Rápido",6,3.9,172,185,5,233,1.5),m:1000},cd()]):U(3,12,2);
   return c===1?U(1,sem>4?40:35):U(2,15,3);
 }
 /* ---- brick del sábado y tirada del domingo ---- */
@@ -78,14 +78,28 @@ function vo2(k,c,desc,sem){
   if(k<=1) return sem===1?uno(8,268):sem===2?treinta(2,12):largas(4,3,250,260);
   return c===1?largas(5,3,253,263):c===2?treinta(3,10):largas(4,4,248,256);
 }
-/* ---- natación ---- */
+/* ---- natación ----
+   Vuelta tras meses sin nadar: en Base solo técnica y series de 100-200 m, sin ritmo. En Construcción se alarga a 300-600 m.
+   Nadar mucho seguido, solo desde Específico. AGUA[bloque][semana] = [día de técnica, día de series]; cada parte: [repeticiones, metros, descanso]. */
+const AGUA={
+  1:[[[3,100,30],[4,100,30]], [[5,100,30],[3,200,40]], [[6,100,25],[4,200,40]], [[3,100,30],[2,200,40]]],
+  2:[[[8,100,20],[3,300,40]], [[8,100,20],[3,400,45]], [[10,100,20],[2,600,60]], [[6,100,20],[4,200,30]]],
+  3:[[[8,100,20],[2,800,60]], [[8,100,20],[1,1200,0]], [[10,100,20],[1,1500,0]], [[6,100,20],[1,800,0]], [[10,100,20],[1,1900,0]], [[8,100,20],[1,1900,0]]],
+  4:[[[8,100,20],[1,1200,0]], [[6,100,20],[1,1000,0]], [[4,100,20],[1,600,0]]]};
+const TEC=[["punto muerto","una mano espera delante a que llegue la otra. 25 m así y 25 m normal"],["puños cerrados","nota el agua con el antebrazo. 25 m así y 25 m normal"],["contar brazadas","intenta hacer una menos por largo, sin correr"]];
 function agua(id,k,c,desc,sem){
-  const cont = k===4?[1200,1000,600][Math.min(sem,3)-1] : k<=1?(desc?800:[600,800,1000][Math.min(sem,3)-1]) : k===2?(desc?1200:[1300,1500,1700][Math.min(c,3)-1]||1300) : (desc?1500:1900);
-  const base={id, ico:"🏊", tipo:"natacion", momento:"mañana", int:"baja"};
-  return id==="na" ? {...base, titulo:"Natación: técnica", sub:"~1.500 m", dur:45, obj:"Mantener el codo alto cuando aparece el cansancio.",
-      texto:"300 m suave<br><b>6 × 50 técnica</b>: el codo sale primero, la mano mira abajo<br><b>8 × 100 a ~2:05</b>, 20\" de descanso, contando brazadas en el primer y el último largo<br>100 m suave", nota:"En cada pared, empieza de cero: codo alto y ritmo tranquilo. Pies sueltos y poca patada, para evitar los calambres."}
-    : {...base, titulo:`Natación: ${cont} m seguidos`, sub:`~${cont+500} m`, dur:Math.round((cont+500)*2.2/100)+10, opcional:k<=1, obj:"Nadar seguido con la respiración controlada. Es lo que te pedirá el mar.",
-      texto:`300 m suave<br><b>${cont} m sin parar</b> a ~2:05-2:15, controlando la respiración<br>200 m suave`, nota:k<=1?"En enero, con un día de agua por semana es suficiente. Este es el segundo, si te cuadra.":k>=3?"Si puedes, en aguas abiertas y con neopreno, siempre acompañado.":""};
+  const k1=Math.max(k,1), W=AGUA[k1], [reps,m,des]=W[Math.min(Math.max(sem||1,1),W.length)-1][id==="na"?0:1], base1=k1===1, i=Math.max(sem||1,1)-1;
+  const T=(n,reps,m,des,tipo,lo,hi,como)=>({n,reps,m,...(des?{des}:{}),tipo,...(lo?{lo,hi}:{}),...(como?{como}:{})});   // tramos para el reloj: metros, descanso y segundos por 100 m
+  const tec=(j,r)=>{ const [n,como]=TEC[(i+j)%3]; return T("Técnica: "+n,r,50,base1?30:20,"t",0,0,como); };
+  const nado = id==="na"
+    ? [T("Suave",1,200,0,"s"),tec(0,4),tec(1,4),base1?T("Cómodo",reps,m,des,"s"):T("Ritmo",reps,m,des,"r",120,130),T("Suave",1,100,0,"s")]
+    : [T("Suave",1,m>=1000?300:200,0,"s"),...(m>=1000?[]:[tec(2,base1?6:4)]),base1?T("Cómodo",reps,m,des,"s"):T(reps>1?"Ritmo":"Seguido",reps,m,des,"r",125,135),T("Suave",1,m>=1000?200:100,0,"s")];
+  const total=nado.reduce((a,p)=>a+p.reps*p.m,0), pausa=nado.reduce((a,p)=>a+(p.des||0)*p.reps,0)/60;
+  return {id, ico:"🏊", tipo:"natacion", momento:"mañana", int:"baja", nado, sub:`~${total} m`, dur:Math.round((total*2.2/100+pausa+4)/5)*5, opcional:id==="nb"&&base1,
+    titulo: id==="na"?"Natación: técnica":reps>1?`Natación: ${reps} × ${m} m`:`Natación: ${m} m seguidos`, texto:"",
+    obj: base1?"Recuperar la técnica y las sensaciones. El ritmo no importa todavía.":id==="na"?"Mantener el codo alto cuando aparece el cansancio.":reps>1?"Alargar las series sin perder la técnica.":"Nadar seguido con la respiración controlada. Es lo que te pedirá el mar.",
+    nota: base1?(id==="na"?"Si la técnica se rompe, descansa más o corta la serie. Poca patada, para evitar los calambres.":"Segundo día de agua, solo si te cuadra.")
+      :id==="na"?"En cada pared, empieza de cero: codo alto y ritmo tranquilo. Poca patada, para evitar los calambres.":k>=3?"Si puedes, en aguas abiertas y con neopreno, siempre acompañado.":""};
 }
 /* ---- gimnasio del atleta: 2 días, con pierna ligera a una pierna en los dos ----
    Lunes push + pierna · miércoles pull + hombro + pierna (sin cardio) · jueves yoga opcional.
@@ -159,9 +173,9 @@ function ajustarCarrera(t, sem, f){
 /* ---- vistas ---- */
 function vCarrera(s,f,conBoton){
   return s.pasos.map(p=>`<div class="step"><div class="zbar" style="background:${ZCOL[p.z]}"></div>
-    <div><b>${p.reps>1?p.reps+" × "+durTxt(p.min):durTxt(p.min)} ${p.n}</b><div class="muted small">~${ritmoTxt(p.seg)}/km${p.rec?` · trota ${durTxt(p.rec)}`:""}</div></div>
+    <div><b>${p.reps>1?p.reps+" × ":""}${p.m?kmTxt(p.m/1000)+" km":durTxt(p.min)} ${p.n.toLowerCase()}</b><div class="muted small">~${ritmoTxt(p.seg)}/km${p.rec?` · ${durTxt(p.rec)} trotando entre series`:""}</div></div>
     <div class="w"><b>${p.lo}-${p.hi}</b><div class="muted small">ppm</div></div></div>`).join("")
-    + (conBoton?`<button class="btn ghost" style="margin-top:10px" data-garmin="1">⌚ Enviar a Garmin</button>`:"");
+    + (conBoton?envioGarmin(f,true):"");
 }
 function vsCarrera(s,a){
   const km=(a.distancia_m||0)/1000, pk=kmPlan(s), fc=a.fc_media, suave=s.int==="baja", v=[], seg=km?(a.duracion_s||0)/km:null, techo=Math.max(...s.pasos.map(p=>p.hi));
