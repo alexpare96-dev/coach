@@ -2598,12 +2598,17 @@ function movStart(f,v){
 function movTick(){ if(!MP||MP.pausa) return; MP.left--;
   if(MP.left<=0){ const P=MP.F.pasos, a=P[MP.k], sg=P[MP.k+1];
     if(MP.k>=0 && !MP.cambio){                      // acaba una postura
-      if(!MP.skip) movMarcar(MP.f, a.id, sg&&sg.id===a.id);
+      movMarcar(MP.f, a.id, sg&&sg.id===a.id);
       if(!sg) return movEnd(true);
       MP.cambio=true; MP.left=MP.pausaDe=pausaMov(a,sg); tonoCambio();
-    } else { MP.k++; MP.cambio=false; MP.prep=false; MP.left=P[MP.k].s; tonoEmpieza(); }
-    MP.skip=false; }
+    } else { MP.k++; MP.cambio=false; MP.prep=false; MP.left=P[MP.k].s; tonoEmpieza(); } }
   movPaint(); }
+// Saltar: directo al siguiente ejercicio (también se salta el otro lado del actual), con sus segundos para colocarse
+function movSaltar(){ const P=MP.F.pasos, n=MP.k<0||MP.cambio?MP.k+1:MP.k; let j=n+1; while(P[j]&&P[j].id===P[n].id) j++;
+  if(!P[j]) return movEnd(true);
+  if(MP.pausa&&MP.yt) MP.yt.pausa(false);
+  MP.pausa=false; MP.k=j-1; MP.cambio=true; MP.prep=false; MP.left=MP.pausaDe=pausaMov(P[n],P[j]); tonoCambio();
+  clearInterval(MP.t); MP.t=setInterval(movTick,1000); movPaint(); }
 function movMarcar(f,id,medio){ if(medio) return; const r=REG[f]||(REG[f]={fecha:f});
   if(MP&&MP.v==="noche"){ r.noche=r.noche||{hechos:{}}; r.noche.hechos[id]=true; saveReg(f); return; }
   r.movilidad=r.movilidad||{hechos:{}};
@@ -2636,7 +2641,7 @@ document.addEventListener("visibilitychange",()=>{ if(!MP||document.visibilitySt
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-mp]"); if(!b||!MP) return;
   if(b.dataset.mp==="x") return movEnd(false);
   if(b.dataset.mp==="p"){ MP.pausa=!MP.pausa; if(MP.yt) MP.yt.pausa(MP.pausa); movPaint(); return; }
-  if(b.dataset.mp==="s"){ MP.left=1; if(MP.pausa&&MP.yt) MP.yt.pausa(false); MP.pausa=false; MP.skip=MP.k>=0&&!MP.cambio; movTick(); } });
+  if(b.dataset.mp==="s") movSaltar(); });
 
 document.getElementById("nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
   UI.tab=b.dataset.tab; UI.mover=null; render(); window.scrollTo(0,0); });
