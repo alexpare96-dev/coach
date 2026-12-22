@@ -78,7 +78,6 @@ function vMov14(){
       :dias||antes?(dif>0?`${dif} ${dif===1?"día":"días"} más que las 2 semanas anteriores.`:dif<0?`${-dif} ${dif===-1?"día":"días"} menos que las 2 semanas anteriores.`:"Igual que las 2 semanas anteriores."):"Haz tu primera sesión y aquí verás tu constancia."}</p></div>`;
 }
 function vMovilidad(){
-  ytListo().catch(()=>{});   // el reproductor queda listo antes de pulsar Empezar
   const f=iso(HOYD), v=minsMov(), F=flujoMov(f,v), h=(movDe(f)||{}).hechos||{}, lado=MOV_LADO(), hoy=minMov(f);
   return `${header()}<h2>Movilidad</h2>${vMov14()}
   <div class="card"><h3>${hoy?`✓ Hoy llevas ${hoy}'`:"Sesión de hoy"}</h3>
@@ -92,7 +91,7 @@ function vMovilidad(){
         <ul class="claves">${e.k.map(x=>`<li>${x}</li>`).join("")}</ul></div>
       <button class="chk ${h[id]?"done":""}" data-movchk="${id}" aria-label="Hecho">${h[id]?"✓":""}</button></div>
       <div class="movvid" id="mv-${id}"></div></div>`; }).join("")}
-  <p class="muted small">Toca la imagen para ver el vídeo. Tensión agradable, nunca dolor; en la rodilla, rango cómodo y sin rebotes. Los vídeos son de YouTube y necesitan internet.</p>`;
+  <p class="muted small">Toca la figura para verla moverse y arrástrala de lado para girarla. En naranja, lo que se estira y hacia dónde. Tensión agradable, nunca dolor; en la rodilla, rango cómodo y sin rebotes.</p>`;
 }
 document.getElementById("app").addEventListener("click",e=>{ const b=e.target.closest("[data-ck],[data-mv14]"); if(!b) return;
   if(b.dataset.ck!==undefined) UI.ck=b.dataset.ck==="1"; else { const k=+b.dataset.mv14; UI.mv14=UI.mv14===k?null:k; }
