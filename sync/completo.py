@@ -9,11 +9,12 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import avanzado
 import fit
 from detalle import limpio, media, red
 from garmin import ACT, deporte, tecnica
 
-VERSION = 1
+VERSION = 2
 MAX = 60       # entrenos por ejecución (intervals.icu limita las peticiones); el resto entra en las siguientes
 DIAS = 400
 PUNTOS = 240   # puntos de cada gráfica
@@ -21,6 +22,10 @@ CANALES = {"time": "t", "heartrate": "fc", "velocity_smooth": "v", "watts": "w",
            "altitude": "alt", "respiration": "resp", "stance_time": "contacto", "step_length": "zancada",
            "vertical_oscillation": "rebote", "vertical_ratio": "ratio", "stance_time_balance": "izq", "temp": "temp"}
 DEC = {"v": 2, "zancada": 2, "ratio": 1, "izq": 1, "resp": 1}
+EJER = ("Press de banca|Gemelos|Cardio|Paseo con peso|Leñador|Core|Abdominales|Curl de bíceps|Peso muerto|Aperturas|Puente de glúteos|"
+        "Estabilidad de cadera|Balanceo de cadera|Hiperextensiones|Elevación lateral|Curl femoral|Elevación de piernas|Zancadas|Olímpico|"
+        "Plancha|Saltos|Dominadas o jalón|Flexiones|Remo|Press de hombro|Estabilidad de hombro|Encogimientos|Abdominales|Sentadilla|"
+        "Cuerpo entero|Tríceps|Calentamiento|Carrera").split("|")   # categorías de ejercicio del formato .fit
 CURVA_W = (5, 15, 30, 60, 180, 300, 600, 1200, 2400, 3600)
 CURVA_M = (400, 1000, 1609, 3000, 5000, 10000, 15000, 21097)
 
@@ -208,7 +213,7 @@ def del_fit(m, c):
             ini = (x.get(6) or 0) - base
             pulso = [f for a, f in zip(t, fc) if ini <= a <= ini + x[0] / 1000 + 15 and f]
             sig = activas[k + 1] if k + 1 < len(activas) and activas[k + 1].get(5) == 0 else {}
-            out.append(limpio({"s": red(x[0] / 1000), "reps": x.get(3), "kg": red(x[4] / 16, 1) if x.get(4) else None,
+            out.append(limpio({"ejercicio": EJER[x[7]] if x.get(7, 999) < len(EJER) else None, "s": red(x[0] / 1000), "reps": x.get(3), "kg": red(x[4] / 16, 1) if x.get(4) else None,
                                "descanso_s": red(sig[0] / 1000) if sig else None, "fcmax": max(pulso, default=None)}))
         r["series"] = out
     return {k: v for k, v in r.items() if v}
@@ -248,6 +253,10 @@ def calcular(a, icu, brutos, archivo, perf):
     if dep == "Run":
         d["mejores"] = curva_m(c)
         d["cadencias"] = reparto(c, "cad", [120, 160, 165, 170, 175, 180])
+    try:
+        d["avanzado"] = avanzado.calcular(a, dep, c, d["tramos"], perf)
+    except Exception as e:
+        print(f"  cálculos avanzados: {type(e).__name__}")
     if archivo:
         try:
             d |= del_fit(fit.leer(archivo), c)
