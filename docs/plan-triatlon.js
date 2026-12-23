@@ -256,7 +256,7 @@ function vPreguntas(){
 }
 
 /* ---- movilidad: fuera lo que dobla o retuerce la rodilla a fondo ---- */
-const MOV_NO = new Set(["c_couch","c_sent","c_rana","c_cossack","t_dedos","c_paloma","e_nino","c_shinbox",
+const MOV_NO = new Set(["c_couch","c_sent","c_rana","c_cossack","t_dedos","c_shinbox",
   // con material: Alex los hace en el gimnasio o después de correr, no por la noche en casa
   "t_foam","t_foamtib","p_foamglu","p_foamisq","p_foamcua","p_foamlat","e_foamtor","h_foamdor","h_colgado","h_pasos","t_pelota","t_escalon","t_goma","t_kb"]);
 /* Pausa para colocarse entre posturas (s): cambio de lado o de ejercicio. Cuenta en la duración que se enseña. */

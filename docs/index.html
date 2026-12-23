@@ -217,6 +217,7 @@ nav button.on{color:var(--accent2)}
 .pleg>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-14px;padding:14px}
 .pleg>summary::-webkit-details-marker{display:none}.pleg>summary::after{content:"›";color:var(--muted);font-size:20px;line-height:1;transition:transform .2s}.pleg[open]>summary::after{transform:rotate(90deg)}
 .pleg>summary b{display:block}.pleg>summary .tx{flex:1;min-width:0}.pleg[open]>.den{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.pleg .den h2{font-size:15px}.pleg .den>h2:first-child,.pleg .den>h3:first-child{margin-top:0}.pleg .den .card{background:none;border:0;padding:0;margin-bottom:0}
+.resu{background:linear-gradient(150deg,#1D4ED8 0%,#17357F 45%,#0E3A4F 100%);border-color:#3B82F666}.resu .eti{font-size:12px;font-weight:700;color:#BFDBFE}.resu h3{font-size:22px;line-height:1.2;margin:4px 0 6px;color:#fff}.resu>p{margin:0;font-size:15.5px;line-height:1.4;color:#E0ECFF}.resu .hacer{margin-top:12px;padding:11px 13px;border-radius:12px;background:#ffffff1f;color:#fff}.resu .hacer b{display:block;font-size:12px;color:#BFDBFE;margin-bottom:2px}.resu .rg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.resu .rg div{background:#090D1673;border-radius:12px;padding:9px 10px;min-width:0}.resu .rg span{display:block;font-size:12px;color:#BFDBFE}.resu .rg b{display:block;font-size:17px;white-space:nowrap;color:#fff}.resu .rg em{display:block;font-style:normal;font-size:11.5px;color:#CBD5E1}.resu .rg b i{font-style:normal;font-size:14px;margin-left:3px}.resu .good i{color:#34D399}.resu .mid i{color:#FBBF24}.resu .bad i{color:#FB7185}.resu .neu i{color:#CBD5E1}
 .concluye{font-size:16px;line-height:1.35;margin:0 0 12px}.concluye>b:first-child{display:block;font-size:18px;margin-bottom:2px}
 .sem{padding:4px 14px}.sem .dia{background:none;border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:11px 0;display:flex;gap:12px;cursor:pointer}.sem .dia:first-child{border-top:0}
 .cal{height:clamp(340px,50vh,540px);overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;position:relative;padding-top:0}
@@ -237,7 +238,7 @@ nav button.on{color:var(--accent2)}
 .cal .dia,.cal .dia:first-child{padding:12px 14px;gap:14px}.cal .fe{width:36px;font-weight:600;color:var(--off)}.cal .fe b{font-size:20px;color:#CBD5E1}.cal .dia.today{background:linear-gradient(90deg,#3B82F62e,#3B82F612);box-shadow:inset 3px 0 0 var(--accent)}.cal .today .fe,.cal .today .fe b{color:var(--accent2)}
 .cal .cu>.muted:only-child{color:var(--off)}.cal .ses .ico{width:24px;font-size:17px;align-self:flex-start;margin-top:1px}.cal .ses .body b{font-weight:650}
 .ok-c{flex:none;display:flex;align-items:center;gap:6px;font-size:15px}.ok-c i{width:26px;height:26px;border-radius:50%;background:#10B98126;display:grid;place-items:center}.ok-c i svg{width:13px;height:13px;fill:none;stroke:var(--green);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.gkpi em{display:block;font-style:normal;font-size:12px;font-weight:600;line-height:1.3}.gkpi em.good{color:var(--green)}.gkpi em.mid{color:var(--amber)}.gkpi em.bad{color:var(--red)}.gkpi em.neu{color:var(--accent2)}
+.gkpi em{display:block;font-style:normal;font-size:12px;font-weight:600;line-height:1.3}.gkpi em.good{color:var(--green)}.gkpi em.mid{color:var(--amber)}.gkpi em.bad{color:var(--red)}.gkpi em.neu{color:var(--muted)}
 .graf .zn{font-size:9.5px;font-weight:600}
 </style>
 </head>
@@ -255,9 +256,9 @@ nav button.on{color:var(--accent2)}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <!-- al cambiar estos dos archivos, sube el número: así el móvil no usa una copia vieja -->
-<script src="plan-triatlon.js?v=11"></script>
-<script src="mov3d.js?v=2"></script>
-<script src="posturas3d.js?v=2"></script>
+<script src="plan-triatlon.js?v=12"></script>
+<script src="mov3d.js?v=3"></script>
+<script src="posturas3d.js?v=3"></script>
 <script src="analisis.js?v=6"></script>
 <script src="completo.js?v=4"></script>
 <script src="inicio.js?v=5"></script>
@@ -278,7 +279,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="17";   // la misma que en version.json
+const VERSION="18";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
@@ -1082,13 +1083,24 @@ function vFuerza(s,r){
   }).join("") + (warmDone?"":warm) + `<p class="muted small">Toca cada serie al terminarla. Deja el peso vacío si hiciste el previsto.</p>`;
 }
 const durTxt = m => m<1 ? Math.round(m*60)+'"' : m+"'";
+// Pulso aproximado en bici: sale de las zonas del perfil (son de carrera; en bici, con el mismo esfuerzo, van unas 5-8 ppm por debajo).
+function fcBici(p){ const z=A.zonasFC||[125,155,170,185], T=(lo,hi,tope,que)=>({lo,hi,tope,que});
+  if(/calentamiento/i.test(p.n)||p.z<=1||/^toque/i.test(p.n)) return null;
+  if(p.z===2) return T(z[0]-5,z[1]-8,z[1]-2,"baja 10 W o afloja en las subidas: es un día suave");
+  if(/carrera/i.test(p.n)) return T(z[0]+10,z[2]-9,z[2]-4,"baja 10 W: a ese pulso no aguantarías Mallorca");
+  if(p.z<=4) return T(z[1]-8,z[2]-8,z[2]-2,"baja 5-10 W. Es normal que la última serie vaya unas 10 ppm más alta que la primera");
+  return T(z[2]-4,z[3]-6,z[3]-2,"alarga la recuperación o quita una serie"); }
+function avisoPulsoBici(s){ const v=[], ya=new Set(); s.pasos.forEach(p=>{ const c=fcBici(p); if(!c||ya.has(c.tope)) return; ya.add(c.tope);
+    v.push(`<li><b>${esc(p.n)}:</b> no pases de <b>${c.tope} ppm</b>. Si te pasas más de un minuto o dos, ${c.que}.${p.z>=5?" En series cortas el pulso sube tarde: al empezar, guíate por los vatios.":""}</li>`); });
+  return v.length?`<div style="margin-top:10px"><b class="small">Controla el pulso</b><ul class="claves small">${v.join("")}</ul></div>`:""; }
 function vBici(s,f,sinBoton){
   const pl=null, estado = !pl||!pl.firma ? "" : pl.enviado ? `✓ En tu Garmin desde ${new Date(pl.enviado).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})} · sincroniza el Edge` : "⏳ Enviando: llega a tu Garmin en 1-2 minutos";
   const fmt=p=>p.lo===p.hi?`${p.lo}`:`${p.lo}-${p.hi}`;
   return s.pasos.map(p=>`<div class="step"><div class="zbar" style="background:${ZCOL[p.z]}"></div>
     <div><b>${p.reps>1?p.reps+" × "+durTxt(p.min):durTxt(p.min)} ${p.n}</b>
       <div class="muted small">${ZNOM[p.z]}${p.rec?` · recupera ${durTxt(p.rec)} a ${p.recW} W`:""}</div></div>
-    <div class="w"><b>${fmt(p)}</b><div class="muted small">W${s.fuenteW?" "+s.fuenteW:""}</div></div></div>`).join("")
+    <div class="w"><b>${fmt(p)}</b><div class="muted small">W${s.fuenteW?" "+s.fuenteW:""}</div>${(c=>c?`<div class="small" style="white-space:nowrap">${p.z>=5?"acaba en ":""}${c.lo}-${c.hi} ppm</div>`:"")(fcBici(p))}</div></div>`).join("")
+    + avisoPulsoBici(s)
     + (s.fuenteW==="Kickr"?`<p class="muted small" style="margin:8px 0 0">Elige en Rouvy un entreno parecido a este.</p>`:"")
     + (estado?`<p class="muted small" style="margin:6px 0 0;text-align:center">${estado}</p>`:"");
 }
@@ -1296,38 +1308,39 @@ function vMeso(){
   </div>`;
 }
 // --- Gráficas de Progreso: se tocan (o se arrastra el dedo) para ver otro día o semana ---
-const COL_F=[["ctl","Forma","#3B82F6"],["atl","Fatiga","#818CF8"],["tsb","Frescura","#10B981"]];
+const COL_F=[["ctl","Forma","#3B82F6"],["atl","Fatiga","#FCA5A5"],["tsb","Frescura","#34D399"]], VERDE="#10B981";   // forma y fatiga: cada una con su franja ideal del mismo color. Frescura: zona verde;
 const COL_V=[["bici","Bici","#3B82F6"],["carrera","Carrera","#10B981"],["natacion","Natación","#06B6D4"],["fuerza","Gimnasio","#8B5CF6"]];
 const sig=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
 const diaMes=D=>D.toLocaleDateString("es-ES",{day:"numeric",month:"short"});
-const horas=m=>m?fmtMin(m):"0'";
+const horas=m=>m?fmtMin(m).replace(/ /g,"\u00a0"):"0'";   // sin partir «5 h 20'» entre dos líneas
 let GR={};
 function pasoEje(r){ return [1,2,5,10,20,25,50,100].find(x=>r/x<=5)||200; }
-function estadoForma(t){ return t>5?["Fresco","Estás descansado."]
+function estadoForma(t){ return t>5?["Poca carga","Pocos entrenos estos días: bien para competir, pero para mejorar toca ir sumando."]
   : t>=-10?["Equilibrado","Entrenas y recuperas a la par."]
   : t>=-30?["Cargando","Normal en semanas de carga. Si dura más de 2-3 semanas, toca descargar."]
   : ["Demasiada fatiga","Conviene bajar ya."]; }
 function vForma(P){
   if(!P.hayDatos) return `<h2>Tu forma</h2><div class="card"><p class="muted small" style="margin:0">Aparecerá cuando Garmin sincronice tus actividades.</p></div>`;
-  const pts=[]; for(let k=55;k>=0;k--){ const D=masDias(HOYD,-k), x=P.serie[iso(D)]||{ctl:0,atl:0}; pts.push({D,ctl:x.ctl,atl:x.atl,tsb:x.ctl-x.atl}); }
+  const pts=[]; for(let k=55;k>=0;k--){ const D=masDias(HOYD,-k), x=P.serie[iso(D)]||{ctl:0,atl:0}; const a=P.serie[iso(masDias(D,-28))]; pts.push({D,ctl:x.ctl,atl:x.atl,tsb:x.ctl-x.atl,f0:a?a.ctl:x.ctl}); }   // f0: tu forma de 4 semanas antes
   // Arriba, forma y fatiga (con la zona donde conviene que esté la fatiga); abajo, frescura sobre sus zonas
   const W=340,H=292,x0=28,x1=276,y0=10,y1=136,b0=166,b1=262, X=k=>x0+(x1-x0)*k/55, u=pts[55];
-  const alto=Math.max(20,...pts.flatMap(q=>[q.ctl+5,q.atl])), st=pasoEje(alto), mx=Math.ceil(alto/st)*st, YF=v=>y1-(y1-y0)*Math.max(0,Math.min(mx,v))/mx;
+  const alto=Math.max(20,...pts.flatMap(q=>[q.ctl+5,q.f0+12,q.atl])), st=pasoEje(alto), mx=Math.ceil(alto/st)*st, YF=v=>y1-(y1-y0)*Math.max(0,Math.min(mx,v))/mx;
   const lo=Math.min(-40,...pts.map(q=>q.tsb-4)), hi=Math.max(20,...pts.map(q=>q.tsb+4)), YS=v=>b1-(b1-b0)*(v-lo)/(hi-lo);
   const Y={ctl:YF,atl:YF,tsb:YS}, C=Object.fromEntries(COL_F.map(([k,,c])=>[k,c])), camino=(k,f)=>pts.map((q,m)=>X(m).toFixed(1)+" "+Y[k](f?f(q):q[k]).toFixed(1));
-  let g=`<defs><linearGradient id="gFor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.ctl}" stop-opacity=".38"/><stop offset="1" stop-color="${C.ctl}" stop-opacity="0"/></linearGradient></defs>`;
+  let g="";
   for(let v=0;v<=mx;v+=st) g+=`<line x1="${x0}" x2="${x1}" y1="${YF(v)}" y2="${YF(v)}" class="${v===0?"cero":"rej"}"/><text x="${x0-6}" y="${YF(v)+3.5}" text-anchor="end">${v}</text>`;
-  // zona buena de la fatiga: entre tu forma −5 y tu forma +30 (es lo mismo que una frescura de +5 a −30)
-  g+=`<path d="M${camino("atl",q=>q.ctl+30).join("L")}L${camino("atl",q=>q.ctl-5).reverse().join("L")}Z" fill="${C.atl}" opacity=".15"/>`;
-  g+=`<path d="M${camino("ctl").join("L")}L${x1} ${y1}L${x0} ${y1}Z" fill="url(#gFor)"/>`;
+  // Franjas ideales. Fatiga: entre tu forma −5 y tu forma +30 (lo mismo que una frescura de +5 a −30).
+  // Forma: entre la que tenías 4 semanas antes (no perder) y 12 puntos más (subir unos 3 por semana, sin correr)
+  const franja=(k,a,b,op)=>`<path d="M${camino(k,a).join("L")}L${camino(k,b).reverse().join("L")}Z" fill="${C[k]}" opacity="${op}"/>`;
+  g+=franja("atl",q=>q.ctl+30,q=>q.ctl-5,.2)+franja("ctl",q=>q.f0+12,q=>q.f0,.34);
   const zona=(a,b,col,n,op)=>{ const s=YS(Math.min(hi,a)), i=YS(Math.max(lo,b)); return `<rect x="${x0}" y="${s}" width="${x1-x0}" height="${i-s}" fill="${col}" opacity="${op}"/>${i-s>9?`<text class="zn" x="${x1+8}" y="${(s+i)/2+3.5}" style="fill:${col}">${n}</text>`:""}`; };
-  g+=zona(hi,5,"#60A5FA","Alta",.13)+zona(5,-30,"#10B981","Ideal",.17)+zona(-30,lo,"#F43F5E","Muy baja",.16);
+  g+=zona(hi,5,"#94A3B8","Alta",.10)+zona(5,-30,VERDE,"Ideal",.17)+zona(-30,lo,"#F43F5E","Muy baja",.16);
   [5,-30].forEach(v=>{ g+=`<text x="${x0-6}" y="${YS(v)+3.5}" text-anchor="end">${sig(v)}</text>`; }); g+=`<line x1="${x0}" x2="${x1}" y1="${YS(0)}" y2="${YS(0)}" class="cero" stroke-dasharray="3 4"/>`;
   g+=`<text class="et" x="${x0}" y="${b0-7}">Frescura</text>`;
   [0,14,28,42,55].forEach((k,n)=>{ g+=`<text x="${X(k)}" y="${H-10}" text-anchor="${n===0?"start":"middle"}">${n===4?"hoy":diaMes(pts[k].D)}</text>`; });
   const et=[["Forma",YF(u.ctl)],["Fatiga",YF(u.atl)]].sort((a,b)=>a[1]-b[1]); if(et[1][1]-et[0][1]<14){ const m=(et[0][1]+et[1][1])/2; et[0][1]=m-7; et[1][1]=Math.min(y1,m+7); if(et[1][1]===y1) et[0][1]=y1-14; }
   const lin=COL_F.map(([k,,col])=>`<path d="M${camino(k).join("L")}" fill="none" stroke="${col}" stroke-width="2.2" ${k==="atl"?'stroke-dasharray="5 4"':""} stroke-linejoin="round" stroke-linecap="round"/>`).join("");
-  const juzDe=m=>{ const q=pts[m], d=m>=28?q.ctl-pts[m-28].ctl:null; return {ctl:d==null?["","neu"]:d>1?["subiendo","good"]:d<-1?["bajando","mid"]:["estable","neu"],atl:q.tsb<-30?["demasiada","bad"]:q.tsb>5?["muy baja","neu"]:["en su zona","good"],tsb:q.tsb<-30?["muy baja","bad"]:q.tsb>5?["alta","neu"]:["ideal","good"]}; }, juz=juzDe(55);
+  const juzDe=m=>{ const q=pts[m]; return {ctl:q.ctl<q.f0-1?["por debajo","mid"]:q.ctl>q.f0+12?["sube muy rápido","mid"]:["en su franja","good"],atl:q.tsb<-30?["demasiada","bad"]:q.tsb>5?["muy baja","neu"]:["en su franja","good"],tsb:q.tsb<-30?["muy baja","bad"]:q.tsb>5?["muy alta","neu"]:["ideal","good"]}; }, juz=juzDe(55);
   GR.forma={x0,x1,n:56,paso:false,Y,pts,juzDe}; const e=estadoForma(u.tsb), OBJ=A.formaObj||55;
   return `<h2>Tu forma</h2>
   <div class="card">
@@ -1338,7 +1351,8 @@ function vForma(P){
       <line class="cur" y1="${y0}" y2="${b1}" x1="${x1}" x2="${x1}"/>
       ${COL_F.map(([k,,col])=>`<circle data-gc="${k}" cx="${x1}" cy="${Y[k](u[k])}" r="4" fill="${col}" stroke="var(--card)" stroke-width="2"/>`).join("")}
       ${et.map(q=>`<text class="et" x="${x1+10}" y="${q[1]+4}">${q[0]}</text>`).join("")}</svg>
-    <p class="muted small" style="margin:6px 0 0"><b style="color:var(--text)">Qué es lo bueno:</b> la forma, subiendo poco a poco. La fatiga, dentro de la franja morada. La frescura, en verde cuando entrenas y entre 0 y +15 el día de la carrera.</p>
+    <p class="small" style="margin:8px 0 0"><b>Lo ideal: cada línea dentro de la franja de su color.</b></p>
+    <ul class="claves small"><li><b style="color:#60A5FA">Forma, franja azul:</b> entre la forma que tenías hace 4 semanas y 12 puntos más. Por debajo, la pierdes; por encima, subes demasiado rápido.</li><li><b style="color:#FCA5A5">Fatiga, franja roja clara:</b> la de un entreno que te hace mejorar. Por debajo, entrenas poco; por encima, te pasas.</li><li><b style="color:var(--green)">Frescura, zona verde:</b> más alta no es mejor. Muchos días en gris significa que descansas de más. Solo la queremos alta (0 a +15) el día de la carrera.</li></ul>
     <details class="explica"><summary>Cómo se mide</summary>
       <p><b>1. Puntos de cada entreno.</b> Según cuánto dura y lo fuerte que vas: con los vatios en bici y, si no hay, con el pulso. 1 hora suave son unos 42 puntos; 1 hora a tope, 100.</p>
       <p><b>2. Forma.</b> Lo entrenado que estás. Tu media de puntos al día en unas 6 semanas; lo reciente pesa más. Sube despacio. Para Mallorca, la referencia es llegar a unos ${OBJ}.</p>
@@ -1357,10 +1371,13 @@ function minutosEntre(D0,D1,idx){
 }
 const selector=(id,ops,v)=>`<div class="gsel" role="group">${ops.map(k=>`<button data-${id}="${k}" class="${k===v?"on":""}" aria-pressed="${k===v}">${k}</button>`).join("")}</div>`;
 const barG=(x,y,w,h,r,col)=>`<path fill="${col}" d="M${x} ${y+h}V${y+r}Q${x} ${y} ${x+r} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h}Z"/>`;
+const iniPlan=()=>((A.bloques||[]).find(b=>b[0]!=="Vacaciones")||["",""])[1];   // primer día con entrenos planificados
+// Periodos de Volumen y de Sueño: [días recientes, días de comparación, cómo se llaman]
+const PER={"4w":[7,28,"Últimos 7 días","Media del último mes","que tu media del mes"],"12w":[28,84,"Últimas 4 semanas","Media de 12 semanas","que tu media de 12 semanas"],"6m":[30,182,"Último mes","Media de 6 meses","que tu media de 6 meses"],"12m":[60,365,"Últimos 2 meses","Media del año","que tu media del año"]};
 function vHoras(){
-  const R=UI.vol||"12w", mes=R==="12m", N={"12w":12,"3m":13,"6m":26,"12m":12}[R], sem=[], idx={};
+  const R=PER[UI.vol]?UI.vol:"12w", mes=R==="12m", dia=R==="4w", N={"4w":28,"12w":12,"6m":26,"12m":12}[R], sem=[], idx={};
   ACT.forEach(a=>{ const loc=a.raw&&a.raw.start_date_local, f=loc?loc.slice(0,10):iso(new Date(a.fecha)); (idx[f]=idx[f]||[]).push(a); });
-  for(let k=N-1;k>=0;k--){ const L=mes?new Date(HOYD.getFullYear(),HOYD.getMonth()-k,1):masDias(LUNES,-7*k), F=mes?new Date(HOYD.getFullYear(),HOYD.getMonth()-k+1,0):masDias(L,6);
+  for(let k=N-1;k>=0;k--){ const L=dia?masDias(HOYD,-k):mes?new Date(HOYD.getFullYear(),HOYD.getMonth()-k,1):masDias(LUNES,-7*k), F=dia?L:mes?new Date(HOYD.getFullYear(),HOYD.getMonth()-k+1,0):masDias(L,6);
     const o=minutosEntre(L,F,idx); sem.push({L,o,t:Object.values(o).reduce((a,b)=>a+b,0)}); }
   const W=340,H=196,x0=28,x1=338,y0=10,y1=170, mh=Math.max(1,...sem.map(q=>q.t/60)), st=[1,2,3,4,5,10,15,20].find(x=>mh/x<=4)||25, mx=Math.ceil(mh/st)*st;
   const an=(x1-x0)/N, Y=h=>y1-(y1-y0)*h/mx, bw=Math.min(20,an*.72);
@@ -1369,20 +1386,25 @@ function vHoras(){
   // de abajo arriba y sin huecos: cada color se mete un pelo por debajo del siguiente
   const col=sem.map((q,k)=>{ const cx=x0+an*(k+.5), l=COL_V.filter(([t])=>q.o[t]>0), fin=k===N-1, d=N-1-k; let y=y1;
     const b=l.map(([t,,c2],m)=>{ const h=(y1-y0)*q.o[t]/60/mx, ult=m===l.length-1, sube=ult?0:.7; y-=h; return barG(cx-bw/2,y-sube,bw,h+sube,ult?Math.min(4,h,bw/2):0,c2); }).join("");
-    const et=mes?(d%2===0?nm(q.L):""):fin?"esta":d%cada===0||(k===0&&N-1-k>cada*2.5&&d%cada>cada/2)?diaMes(q.L):"";
+    const et=mes?(d%2===0?nm(q.L):""):fin?(dia?"hoy":"esta"):d%cada===0||(k===0&&N-1-k>cada*2.5&&d%cada>cada/2)?diaMes(q.L):"";
     return `<g data-gb="${k}">${b}</g>${et?`<text x="${fin&&!mes?x1:Math.max(cx,x0+12)}" y="${H-8}" text-anchor="${fin&&!mes?"end":"middle"}">${et}</text>`:""}`; }).join("");
-  const nomb=(p,fin)=>mes?(fin?"Este mes":p.L.toLocaleDateString("es-ES",{month:"long",year:"numeric"}).replace(/^./,x=>x.toUpperCase())):fin?"Esta semana":"Semana del "+diaMes(p.L);
+  const nomb=(p,fin)=>dia?(fin?"Hoy":p.L.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"short"}).replace(/^./,x=>x.toUpperCase())):mes?(fin?"Este mes":p.L.toLocaleDateString("es-ES",{month:"long",year:"numeric"}).replace(/^./,x=>x.toUpperCase())):fin?"Esta semana":"Semana del "+diaMes(p.L);
   GR.horas={x0,x1,n:N,paso:true,sem,nomb}; const u=sem[N-1];
-  let prev=0; if(!mes) for(let d=0;d<7;d++) sesionesFecha(masDias(LUNES,d)).forEach(x=>{ if(!x.opcional && COL_V.some(([t])=>t===x.tipo)) prev+=x.dur||0; });
-  const ant=sem.slice(0,-1), n0=ant.findIndex(q=>q.t>0), con=n0<0?[]:ant.slice(n0), med=con.length?con.reduce((a,q)=>a+q.t,0)/con.length:0;
-  const m4=mes?0:ant.slice(-4).reduce((a,q)=>a+q.t,0)/4, a4=mes||ant.length<8?0:ant.slice(-8,-4).reduce((a,q)=>a+q.t,0)/4, cam=a4?m4/a4-1:0;
-  const conc=mes?["Tu año",`De media haces ${horas(med)} al mes.`]:[!a4?`${horas(m4)} por semana`:cam>.12?"Entrenas más":cam<-.12?"Entrenas menos":"Volumen estable",a4?`${horas(m4)} por semana en las últimas 4, frente a ${horas(a4)} en las 4 anteriores.`:"Es tu media de las últimas 4 semanas."];
-  return `<div class="gtit"><h2>Volumen</h2>${selector("vol",["12w","3m","6m","12m"],R)}</div>
+  let prev=0; if(!mes&&!dia) for(let d=0;d<7;d++) sesionesFecha(masDias(LUNES,d)).forEach(x=>{ if(!x.opcional && COL_V.some(([t])=>t===x.tipo)) prev+=x.dur||0; });
+  // Resumen según el periodo elegido: lo reciente frente a la media de todo el periodo, por semana
+  const [dr,db,nr,nb]=PER[R], pri=Object.keys(idx).sort()[0], desde=pri?Math.round((HOYD-new Date(pri+"T00:00:00"))/864e5)+1:0, base=Math.min(db,desde);
+  const porSem=n=>{ const o=minutosEntre(masDias(HOYD,1-n),HOYD,idx); Object.keys(o).forEach(k=>o[k]*=7/n); return o; }, tot=o=>Object.values(o).reduce((a,b)=>a+b,0);
+  let conc=["Aún falta historial","Con unas semanas más de entrenos podrás comparar."];
+  if(base>=dr*1.5){ const a=porSem(dr), b=porSem(base), ta=tot(a), tb=tot(b), c=tb?ta/tb-1:0, est=Math.abs(c)<=.12, antes=iso(HOYD)<iniPlan();
+    const dep=COL_V.map(([k,n])=>[n.toLowerCase(),a[k]-b[k]]).filter(x=>x[1]*c>0&&Math.abs(x[1])>=15).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]))[0];
+    const que=est?"":c>0?(dr<=7&&c>.3?" Es una subida grande: la próxima semana no subas más.":""):antes?" Es normal: el plan empieza el "+new Date(iniPlan()+"T00:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long"})+".":dr<=7?" Bien si te toca descarga.":" Intenta recuperar la constancia.";
+    conc=[est?"Volumen estable":`Entrenas ${Math.abs(Math.round(c*100))} % ${c>0?"más":"menos"}`,`${nr}: ${horas(Math.round(ta))}${dr>7?" por semana":""}. ${nb}: ${horas(Math.round(tb))} por semana.${!est&&dep?` Lo que más cambia: ${dep[0]} (${dep[1]>0?"+":"−"}${horas(Math.round(Math.abs(dep[1])))}).`:""}${que}`]; }
+  return `<div class="gtit"><h2>Volumen</h2>${selector("vol",Object.keys(PER),R)}</div>
   <div class="card">
     <p class="concluye"><b>${conc[0]}</b>${conc[1]}</p>
     <div class="row between"><b data-ht>${nomb(u,true)}: ${horas(u.t)}</b><span class="muted small" data-hp>${prev?`de ${horas(prev)} previstas`:""}</span></div>
     <div class="gkpi g4">${COL_V.map(([t,n,col])=>`<div><span class="gn"><i style="background:${col}"></i>${n}</span><b data-hv="${t}">${horas(u.o[t])}</b></div>`).join("")}</div>
-    <svg class="graf" style="margin-top:14px" data-graf="horas" viewBox="0 0 ${W} ${H}" role="img" aria-label="Horas de entreno por ${mes?"mes":"semana"} y deporte">${g}${col}</svg>
+    <svg class="graf" style="margin-top:14px" data-graf="horas" viewBox="0 0 ${W} ${H}" role="img" aria-label="Horas de entreno por ${dia?"día":mes?"mes":"semana"} y deporte">${g}${col}</svg>
   </div>`;
 }
 // --- Sueño y HRV: dos gráficas con el mismo eje de días (cada una con su escala) ---
@@ -1398,8 +1420,8 @@ function vSueno(){
   for(let k=N-1;k>=0;k--){ const D=porSem?masDias(LUNES,-7*k):masDias(HOYD,-k), q=porSem?junta(dias(masDias(D,6),0,6)):noche(D), l=porSem?null:dias(D,0,6), m={};
     LIN.forEach(([c])=>m[c]=porSem?q[c]:l.filter(x=>x[c]!=null).length>=3?med(l,c):null); pts.push({D,...q,m}); }
   LIN.forEach(([c])=>{ for(let k=N-1;k>=0&&pts[k][c]==null;k--) pts[k].m[c]=null; });   // la línea acaba en la última noche con datos
-  const W=340,H=356,x0=34,x1=306,a0=24,fin=328, an=(x1-x0)/N, X=k=>x0+an*(k+.5), N60=dias(HOYD,0,59), ref=junta(N60);
-  // Dos medidas por panel. Cada una se dibuja según lo lejos que está de TU normal (media de 60 días) y cuánto suele variar en ti:
+  const W=340,H=356,x0=34,x1=306,a0=24,fin=328, an=(x1-x0)/N, X=k=>x0+an*(k+.5), [dr,db,nr,nb,nq]=PER[R], N60=dias(HOYD,0,db-1), ref=junta(N60);
+  // Dos medidas por panel. Cada una se dibuja según lo lejos que está de TU normal (la media del periodo elegido) y cuánto suele variar en ti:
   // así comparten altura sin engañar. A cada lado, su escala real. Franja = tu zona normal.
   const mdn=v=>{ const o=[...v].sort((a,b)=>a-b), n=o.length; return n%2?o[(n-1)/2]:(o[n/2-1]+o[n/2])/2; };
   const des={}; LIN.forEach(([c])=>{ const v=N60.map(x=>x[c]).filter(x=>x!=null); if(v.length<7) return;
@@ -1417,9 +1439,9 @@ function vSueno(){
       ${[T,-T].map(z=>`<line x1="${x0}" x2="${x1}" y1="${Y(z)}" y2="${Y(z)}" class="rej"/>`).join("")}<line x1="${x0}" x2="${x1}" y1="${Y(0)}" y2="${Y(0)}" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 4"/>
       <circle cx="${x0+4}" cy="${y0-13}" r="4" fill="${L[0][2]}"/><text class="et" x="${x0+12}" y="${y0-9}">${L[0][1]}</text><circle cx="${x1-4}" cy="${y0-13}" r="4" fill="${L[1][2]}"/><text class="et" x="${x1-12}" y="${y0-9}" text-anchor="end">${L[1][1]}</text>
       ${lado(L[0],false)}${lado(L[1],true)}${linea(L[0])}${linea(L[1])}`; };
-  // Resumen rápido: tus últimos 7 días frente a tu normal
-  const s7=dias(HOYD,0,6), m7=junta(s7), hay=c=>s7.filter(x=>x[c]!=null).length>=3&&des[c];
-  const juicio=(a,b,signo)=>{ if(!hay(a)||!hay(b)) return ["Faltan noches","muted"]; const z=((m7[a]-ref[a])/des[a]+signo*(m7[b]-ref[b])/des[b])/2; return z>=.5?["Mejor que tu normal","ok"]:z<=-.5?["Peor que tu normal","up"]:["En tu normal",""]; };
+  // Resumen según el periodo elegido: lo reciente frente a la media de todo el periodo
+  const s7=dias(HOYD,0,dr-1), m7=junta(s7), hay=c=>s7.filter(x=>x[c]!=null).length>=Math.max(3,dr*.3)&&N60.filter(x=>x[c]!=null).length>=dr*1.5&&des[c], um=dr<=7?.5:.3;
+  const juicio=(a,b,signo)=>{ if(!hay(a)||!hay(b)) return ["Faltan noches","muted"]; const z=((m7[a]-ref[a])/des[a]+signo*(m7[b]-ref[b])/des[b])/2; return z>=um?["Mejor que tu normal","ok"]:z<=-um?["Peor que tu normal","up"]:["En tu normal",""]; };
   const jS=juicio("h","sc",1), jR=juicio("hrv","fc",-1);
   const c0=num(Object.keys(OURA).length)&&pts.map((p,k)=>p.sc!=null||p.hrv!=null||p.h!=null?k:-1).filter(k=>k>=0).pop(), u=c0>=0?pts[c0]:null;
   const kp={sc:x=>x==null?"–":Math.round(x),h:x=>x==null?"–":horas(x*60),hrv:x=>x==null?"–":Math.round(x),fc:x=>x==null?"–":Math.round(x)};
@@ -1436,8 +1458,9 @@ function vSueno(){
   const et=[0,1,2,3].map(m=>{ const k=Math.round((N-1)*m/3); return `<text x="${m===0?x0:m===3?x1:X(k)}" y="${H-8}" text-anchor="${m===0?"start":m===3?"end":"middle"}">${m===3?(porSem?"esta":"hoy"):diaMes(pts[k].D)}</text>`; }).join("");
   const kp0=x=>x==null?"–":Math.round(x), falta=jS[1]==="muted"||jR[1]==="muted";
   const conS=falta?["Faltan noches","Duerme con el reloj varios días seguidos para poder comparar."]
-    :[jR[1]==="up"?"Recuperas peor de lo normal":jS[1]==="up"?"Duermes peor de lo normal":jR[1]==="ok"?"Recuperas mejor de lo normal":jS[1]==="ok"?"Duermes mejor de lo normal":"Todo en tu normal",
-      `Últimos 7 días: ${m7.h!=null?`duermes ${horas(m7.h*60)} de media, `:""}HRV ${kp0(m7.hrv)} (tu normal, ${kp0(ref.hrv)}) y pulso ${kp0(m7.fc)} (${kp0(ref.fc)}).`];
+    :[(jR[1]==="up"?"Recuperas peor ":jS[1]==="up"?"Duermes peor ":jR[1]==="ok"?"Recuperas mejor ":jS[1]==="ok"?"Duermes mejor ":"")+(jR[1]||jS[1]?nq:"Te mantienes estable"),
+      `${nr}: ${m7.h!=null?`${horas(m7.h*60)} de sueño, `:""}HRV ${kp0(m7.hrv)} y pulso ${kp0(m7.fc)}. ${nb}: ${ref.h!=null?`${horas(ref.h*60)}, `:""}${kp0(ref.hrv)} y ${kp0(ref.fc)}.`
+      +(jR[1]==="up"&&jS[1]==="up"?" Prioriza dormir más estos días.":jR[1]==="up"?(dr<=7?" Afloja un poco si además notas las piernas cansadas.":" Mira si coincide con más carga, estrés o alcohol."):jS[1]==="up"?" Intenta acostarte antes.":jR[1]==="ok"?(dr<=7?" Buen momento para los entrenos fuertes.":" Buena señal: tu cuerpo se adapta."):"")];
   return tit+`<div class="card">
     <p class="concluye"><b>${conS[0]}</b>${conS[1]}</p>
     <b data-sd>${u?nomb(u):"Sin noches en este periodo"}</b>
@@ -1446,7 +1469,7 @@ function vSueno(){
       ${panel(["h","sc"],a0+10)}${panel(["hrv","fc"],a0+178)}
       ${u?`<line class="cur" y1="${a0+10}" y2="${fin}" x1="${X(c0)}" x2="${X(c0)}" opacity=".6"/>`:""}${et}</svg>
     <details class="explica" data-ab="noches" ${UI.ab.noches?"open":""}><summary>Cómo leerlo y últimas noches</summary>
-    <p class="muted small" style="margin:8px 0 0">Línea de puntos: tu normal de 60 días. Franja: lo habitual en ti.${porSem?"":" Líneas: media de 7 noches. Un punto en el borde es una noche fuera de escala."} Pasa el dedo por encima para ver la fecha y los datos.</p>
+    <p class="muted small" style="margin:8px 0 0">Línea de puntos: tu media de este periodo. Franja: lo habitual en ti.${porSem?"":" Líneas: media de 7 noches. Un punto en el borde es una noche fuera de escala."} Pasa el dedo por encima para ver la fecha y los datos.</p>
     ${evol?`<p class="small" style="margin:10px 0 0">${evol}</p>`:""}
     ${dato?`<p class="small" style="margin:10px 0 0">${dato}</p>`:""}
       <p><b>Sueño:</b> mejor cuanto más arriba estén las dos líneas.</p>
@@ -1625,6 +1648,45 @@ async function guardarIntento(fecha){
 function vSinGarmin(){ return `<h2>Tus gráficas</h2><div class="card"><b>Todavía no hay datos de Garmin</b>
   <p class="small" style="margin:6px 0 0">Cuando se conecte, aquí verás tu forma, el volumen de entrenamiento y el sueño, la HRV y el pulso en reposo del último año.</p>
   <p class="muted small" style="margin:8px 0 0">Falta guardar las claves de la sincronización en GitHub y hacer la primera carga.</p></div>`; }
+// Resumen de arriba: mezcla volumen, sueño, recuperación, forma, fatiga y frescura. Últimos 7 días frente a las 4 semanas anteriores
+function datosResumen(P){
+  const idx={}; ACT.forEach(a=>{ const loc=a.raw&&a.raw.start_date_local, f=loc?loc.slice(0,10):iso(new Date(a.fecha)); (idx[f]=idx[f]||[]).push(a); });
+  const tot=(a,b)=>Object.values(minutosEntre(masDias(HOYD,-b),masDias(HOYD,-a),idx)).reduce((x,y)=>x+y,0), media=(a,b,fn,min)=>{ const v=[]; for(let k=a;k<=b;k++){ const x=fn(iso(masDias(HOYD,-k))); if(x!=null) v.push(x); } return v.length>=min?v.reduce((x,y)=>x+y,0)/v.length:null; };
+  const par=fn=>[media(0,6,fn,3),media(7,34,fn,10)], ox=k=>f=>num((OURA[f]||{})[k])||null, pm=k=>f=>P.serie[f]?P.serie[f][k]:null;
+  const D={vol:[tot(0,6),tot(7,34)/4], sue:par(f=>suenoDe(f).m), sc:par(ox("sueno_score")), hrv:par(ox("vfc")), fc:par(ox("fc_reposo"))}, hoy=P.serie[iso(HOYD)];
+  if(P.hayDatos&&hoy){ D.ctl=[hoy.ctl,media(7,34,pm("ctl"),10)]; D.atl=[hoy.atl,media(7,34,pm("atl"),10)]; D.tsb=hoy.ctl-hoy.atl; }
+  const dif=x=>x[0]==null||x[1]==null?null:x[0]-x[1], signo=(v,u)=>v==null?null:v>=u?1:v<=-u?-1:0;
+  D.V=D.vol[1]>=60?signo(D.vol[0]/D.vol[1]-1,.15):null; D.cv=D.vol[1]?D.vol[0]/D.vol[1]-1:0;
+  const ds=dif(D.sue), dc=dif(D.sc); D.S=ds==null&&dc==null?null:signo(((ds??dc/18)/.33+(dc??ds*18)/6)/2,1);
+  const dh=dif(D.hrv), dp=dif(D.fc); D.R=dh==null||dp==null?null:signo((dh/D.hrv[1]/.06-dp/1.5)/2,.5);
+  return D; }
+function consejoResumen(D,sm){
+  const {V,S,R,cv,tsb}=D, sue=D.sue[0]!=null?horas(Math.round(D.sue[0]*60)):null, corto=D.sue[0]!=null&&D.sue[0]<7;
+  if(sm.parar) return ["Primero, la rodilla","Has marcado la rodilla en 2/5 o más, y eso manda sobre todo lo demás.","Hoy no entrenes. Vuelve cuando esté en 1/5 o menos y, si no baja en unos días, que la vea un fisio."];
+  if(sm.vuelta||(sm.sint&&sm.sint.nivel>=2)) return ["Primero, recupérate",sm.vuelta?"Estás volviendo después de estar malo.":"Tu cuerpo da señales claras de estar incubando algo.","Solo suave o descanso hasta que el sueño, la HRV y el pulso vuelvan a lo normal."];
+  if(tsb!=null&&tsb<-30) return ["Llevas demasiada fatiga","Has metido más carga de la que estás asimilando.","Dos o tres días suaves o libres. Después vuelve a subir poco a poco."];
+  const mal=S===-1||R===-1, peor=S===-1&&R===-1?"duermes y recuperas peor":S===-1?"duermes peor":"recuperas peor", dormir=corto?`Intenta dormir más: vas por ${sue} de media, apunta a 7 h 30' o más.`:"Acuéstate a la misma hora y cuida las noches.";
+  if(mal&&V===1) return [`Cuidado: entrenas más y ${peor}`,"Sumar volumen sin descansar no te hace mejorar: solo acumula cansancio.",`No subas más esta semana y deja un solo día fuerte. ${dormir}`];
+  if(mal&&V===-1) return [`Entrenas menos y ${peor}`,"Lo que te cansa ahora no parece el entreno. Puede ser falta de sueño, estrés, alcohol o que estés incubando algo.",`Primero descansa. ${dormir} Cuando la HRV y el pulso mejoren, vuelve a sumar volumen poco a poco.`];
+  if(mal) return [`Entrenas parecido, pero ${peor}`,"Tu cuerpo lleva peor la misma carga que antes.",`Mantén el volumen, cambia un día fuerte por uno suave. ${dormir}`];
+  if(V===1) return cv>.3?["Subes rápido y, de momento, lo aguantas",`Has hecho un ${Math.round(cv*100)} % más de volumen y ${S===1?"duermes mejor":"tu descanso no ha empeorado"}.`,"Quédate en este volumen una semana antes de volver a subir. Si duermes peor o te pesan las piernas, baja."]
+    :["Vas a más y lo asimilas",`Haces más volumen y ${R===1?"recuperas mejor":"tu descanso aguanta"}.`,"Sigue así, sin subir más de un 10 % por semana."];
+  if(V===-1) return ["Has descansado: puedes apretar",`Has bajado el volumen${S===1?" y duermes más":R===1?" y recuperas mejor":""}${tsb!=null&&tsb>5?", y llegas con las piernas frescas":""}.`,"Buen momento para un entreno más fuerte o para volver a tu volumen normal. Si sigues así muchas semanas, la forma bajará."];
+  if(V==null) return ["Aún faltan entrenos para comparar","Con unas semanas seguidas verás aquí qué te conviene.","Sigue registrando los entrenos y durmiendo con el reloj."];
+  if(S===1||R===1) return ["Vas por buen camino",`Mantienes el volumen y ${S===1&&R===1?"duermes y recuperas mejor":S===1?"duermes mejor":"recuperas mejor"}.`,"Tienes margen: puedes subir un poco, entre un 5 y un 10 % esta semana."];
+  return ["Todo estable","Entrenas, duermes y recuperas como en las últimas semanas.",tsb!=null&&tsb<-15?"Sigue el plan y respeta los días suaves.":"Sigue el plan. Si te encuentras bien, puedes subir un poco."];
+}
+function vResumen(P){
+  const D=datosResumen(P), [t,x,h]=consejoResumen(D,semaforo(HOY)), n=v=>v==null?"–":Math.round(v), hr=v=>v==null?"–":horas(Math.round(v*60));
+  const fl=(p,u)=>p[0]==null||p[1]==null?"":p[0]-p[1]>=u?"↑":p[0]-p[1]<=-u?"↓":"=", tono=v=>v==null||v===0?"neu":v>0?"good":"mid";
+  const caja=(nom,val,f,cl,ant)=>`<div class="${cl}"><span>${nom}</span><b>${val}<i>${f}</i></b><em>${ant}</em></div>`, antes=v=>v==="–"?"sin dato":"antes "+v;
+  const C=[caja("Volumen",horas(Math.round(D.vol[0])),fl(D.vol,D.vol[1]*.15||1),"neu",antes(horas(Math.round(D.vol[1])))), caja("Sueño",hr(D.sue[0]),fl(D.sue,.33),tono(D.S),antes(hr(D.sue[1]))),
+    caja("HRV",n(D.hrv[0]),fl(D.hrv,(D.hrv[1]||0)*.04||1),tono(D.R),antes(n(D.hrv[1])))];
+  if(D.ctl) C.push(caja("Forma",n(D.ctl[0]),fl(D.ctl,1.5),fl(D.ctl,1.5)==="↑"?"good":fl(D.ctl,1.5)==="↓"?"mid":"neu",antes(n(D.ctl[1]))), caja("Fatiga",n(D.atl[0]),fl(D.atl,3),D.tsb<-30?"bad":D.tsb>5?"neu":"good",D.tsb<-30?"demasiada":D.tsb>5?"muy baja":"en su zona"), caja("Frescura",sig(D.tsb),"",D.tsb<-30?"bad":D.tsb>5?"neu":"good",D.tsb<-30?"muy baja":D.tsb>5?"muy alta":"ideal"));
+  const ini=iniPlan(), libre=ini&&iso(HOYD)<ini?` Hasta el ${new Date(ini+"T00:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long"})}, todo es opcional.`:"";
+  return `<div class="card resu"><span class="eti">Últimos 7 días frente a las 4 semanas de antes</span><h3>${t}</h3><p>${x}${D.S==null&&D.R==null?" Faltan noches con el reloj, así que solo miro tus entrenos.":""}</p>
+    <p class="hacer"><b>Qué hacer</b>${h}${libre}</p><div class="rg">${C.join("")}</div></div>`;
+}
 function vProgreso(){
   const g=(n,act,obj,ini,u)=>{ if(act==null||obj==null) return ""; const p=Math.max(0,Math.min(100,Math.round((act-ini)/(obj-ini)*100)));
     return `<div class="goal"><div class="row between"><b>${n}</b><span class="muted small">${fmtKg(act)} → <b style="color:var(--text)">${fmtKg(obj)}</b> ${u}</span></div><div class="bar"><i style="width:${Math.max(p,3)}%"></i></div></div>`; };
@@ -1639,7 +1701,7 @@ function vProgreso(){
       ${Object.keys(A.rm||{}).length?`<h3 style="margin:16px 0 4px">🏋️ Fuerza: tu máximo y cuándo llegas</h3>${["sentadilla","pesoMuerto","press","banca"].map(gFuerza).join("")}`:`<p class="small" style="margin:0 0 12px">Llegar en tu mejor forma. El tiempo objetivo se fija después de los tests.</p>`}`;
   const inf=PROPIO()?null:informe();
   return `${header()}
-  ${PROPIO()?vMeso():!ACT.length&&!Object.keys(OURA).length?vSinGarmin():vForma(P)+vHoras()+vSueno()}
+  ${PROPIO()?vMeso():!ACT.length&&!Object.keys(OURA).length?vSinGarmin():vResumen(P)+vForma(P)+vHoras()+vSueno()}
   <h2>Más</h2>
   ${inf?plegable("informe","📋 Informe semanal",inf.sub,inf.html):""}
   ${libre?"":plegable("vol","📊 Previsto y hecho","Lo que tocaba esta semana y lo que llevas",vVolumen(semanaVol(LUNES)))}
@@ -1991,7 +2053,7 @@ const MOV={
   c_flexor:{n:"Half-kneeling hip flexor stretch", s:45, l:2, k:["Aprieta el glúteo de la pierna de atrás","Cadera adelante sin arquear la espalda"]},
   c_couch:{n:"Couch stretch", s:50, l:2, k:["Rodilla atrás pegada a la pared","Glúteo apretado, tronco alto"]},
   c_rana:{n:"Frog rock-backs", s:45, l:1, k:["Rodillas muy abiertas","Cadera atrás despacio, espalda larga"]},
-  c_paloma:{n:"Pigeon pose", s:45, l:2, k:["Cadera cuadrada al frente","Si molesta la rodilla, hazla tumbado"]},
+  c_paloma:{n:"Pigeon stretch", s:40, l:2, k:["Cadera recta, sin caer hacia un lado","Si molesta la rodilla, cámbialo por el figure-four tumbado"]},
   c_sent:{n:"Deep squat hold", s:60, l:1, k:["Talones abajo (o sobre un libro)","Codos empujando las rodillas hacia fuera"]},
   c_cossack:{n:"Slow Cossack squat", s:45, l:1, k:["Talón abajo en la pierna que dobla","La otra pierna estirada, punta arriba"]},
   c_mundo:{n:"World's greatest stretch", s:40, l:2, k:["Mano al suelo por dentro del pie","Abre el brazo al techo y síguelo con la mirada"]},
@@ -2004,13 +2066,13 @@ const MOV={
   e_gato:{n:"Cat-cow", s:40, l:1, k:["Redondea al exhalar, arquea al inhalar","Vértebra a vértebra, lento"]},
   e_libro:{n:"Open book", s:35, l:2, k:["Rodillas juntas y quietas","Sigue la mano con la mirada"]},
   e_foamtor:{n:"Foam roll: upper back extension", s:45, l:1, k:["Rodillo en la espalda alta, nunca en la lumbar","Manos en la nuca, codos juntos"]},
-  e_nino:{n:"Child's pose with side reach", s:35, l:2, k:["Glúteos hacia los talones","Manos hacia un lado: estira el dorsal contrario"]},
+  e_nino:{n:"Child's pose", s:40, l:1, k:["Glúteos hacia los talones, brazos largos","Suelta la frente al suelo y respira hondo"]},
   e_rodpecho:{n:"Double knee-to-chest", s:30, l:1, k:["Abraza las rodillas","Balanceo suave para soltar la lumbar"]},
   h_pasos:{n:"Band shoulder pass-throughs", s:40, l:1, k:["Brazos estirados, manos abiertas","Costillas abajo: no arquees la espalda"]},
   h_pec:{n:"Doorway pec stretch", s:35, l:2, k:["Codo a la altura del hombro","Gira el pecho hacia fuera, suave"]},
   h_dorsal:{n:"Kneeling lat stretch", s:35, l:1, k:["Codos en el borde de la cama, manos juntas","Cadera atrás y deja caer el pecho"]},
   h_foamdor:{n:"Foam roll: lats", s:35, l:2, k:["Rodillo bajo la axila, brazo estirado","Rueda poco y gira el pecho"]},
-  r_90:{n:"90/90 breathing", s:60, l:1, k:["Inhala 4\" por la nariz","Exhala lento 6-8\""]},
+  r_90:{n:"90/90 breathing", s:60, l:1, k:["Pies en la pared, cadera y rodillas a 90°","Coge aire 4\" hinchando la barriga y suéltalo en 6-8\""]},
   // Nuevos (10/12/2026): más variedad de tobillo, cadera y espalda (Shorts de fisios y entrenadores)
   t_kb:{n:"Weighted knee-over-toe ankle stretch", s:40, l:2, k:["Kettlebell o disco sobre la rodilla adelantada", "Talón abajo: la rodilla va hacia la punta, sin dolor"]},
   t_escalon:{n:"Step heel-drop calf stretch", s:35, l:2, k:["Baja el talón despacio y aguanta abajo", "Rodilla estirada (gemelo) y luego un poco doblada (sóleo)"]},
@@ -2024,7 +2086,7 @@ const MOV={
   t_caminar:{n:"Heel and toe walks", s:40, l:1, k:["20\" de puntillas y 20\" de talones", "Pasos cortos, sin impacto"]},
   c_9090lift:{n:"90/90 back-foot lift-offs", s:35, l:2, k:["Tronco alto; manos al lado si hace falta", "Levanta el pie de atrás sin inclinarte"]},
   c_cars:{n:"Quadruped hip CARs", s:35, l:2, k:["Círculo grande y lento con la rodilla", "La espalda no se mueve"]},
-  c_aductor:{n:"Adductor rock-backs", s:40, l:2, k:["Una pierna estirada hacia el lado", "Lleva el culo atrás con la espalda recta"]},
+  c_aductor:{n:"Adductor rock-backs", s:40, l:2, k:["El pie de la pierna estirada no se mueve", "Lleva la cadera hacia atrás, espalda recta"]},
   c_shinbox:{n:"Shin box get-ups", s:45, l:1, k:["Desde el 90/90, sube a rodillas (sin manos si puedes)", "Aprieta el glúteo arriba"]},
   c_puente:{n:"Marching glute bridge", s:40, l:1, k:["Cadera arriba y quieta", "Levanta un pie y luego el otro sin girar la cadera"]},
   c_avion:{n:"Supported hip airplane", s:35, l:2, k:["Apóyate en una mesa o en la pared", "Abre y cierra la cadera girando la pelvis"]},
@@ -2035,12 +2097,23 @@ const MOV={
   e_cobra:{n:"Cobra stretch", s:30, l:1, k:["Empuja con las manos, cadera en el suelo", "Sube despacio y respira arriba"]},
   h_angel:{n:"Wall angels", s:40, l:1, k:["Espalda, cabeza y brazos tocando la pared", "Sube y baja despacio sin despegarte"]},
   h_colgado:{n:"Dead hang", s:30, l:1, k:["Agarre cómodo, hombros relajados", "Respira y deja que se estire la espalda"]},
-  p_pieban:{n:"Standing hamstring stretch", s:35, l:2, k:["Pierna estirada sobre la cama o una silla", "Inclínate desde la cadera, espalda recta"]}
+  p_pieban:{n:"Elevated hamstring stretch", s:35, l:2, k:["Pierna estirada sobre la cama o una silla", "Inclínate desde la cadera, espalda recta"]},
+  // Nuevos (23/12/2026): los que faltaban para triatlón, más cuello
+  p_pliegue:{n:"Standing forward fold", s:35, l:1, k:["Baja desde la cadera, rodillas un pelín dobladas", "Deja colgar la cabeza y los brazos"]},
+  p_pliegue1:{n:"Single-leg forward fold", s:30, l:2, k:["Una pierna delante estirada, talón en el suelo", "Cadera atrás y manos hacia el pie"]},
+  p_sentado:{n:"Seated hamstring stretch", s:35, l:2, k:["Una pierna estirada, la otra doblada", "Inclínate desde la cadera, sin tirones"]},
+  p_split:{n:"Half split stretch", s:35, l:2, k:["Cadera encima de la rodilla de atrás", "Pierna de delante estirada, punta hacia ti"]},
+  c_cuad:{n:"Side-lying quad stretch", s:35, l:2, k:["Talón hacia el glúteo, sin dolor de rodilla", "Rodillas juntas y glúteo apretado"]},
+  e_rodilla:{n:"Single knee-to-chest", s:30, l:2, k:["Abraza una rodilla hacia el pecho", "La otra pierna se queda estirada en el suelo"]},
+  e_torsion:{n:"Supine spinal twist", s:35, l:2, k:["Cruza la rodilla hacia el otro lado", "Los dos hombros pegados al suelo"]},
+  h_cruzado:{n:"Cross-body shoulder stretch", s:30, l:2, k:["Brazo por delante del pecho, hombro abajo", "Acércalo con la otra mano, suave"]},
+  n_lado:{n:"Upper trap neck stretch", s:25, l:2, k:["Oreja hacia el hombro, sujeta la silla con la otra mano", "La mano solo pesa: no tires"]},
+  n_elev:{n:"Levator scapulae neck stretch", s:25, l:2, k:["Gira la cabeza y mira hacia la axila", "Suave, sin dolor ni hormigueo"]}
 };
 // Figura 3D: miniatura fija (lista) y en movimiento (lista y cronómetro). La misma persona y el mismo fondo en todos los ejercicios
 const ES3D=typeof M3!=="undefined", FOTO3={};
 // Vídeos hechos con Blender: docs/mov/ID.mp4 (bucle) e ID.jpg (miniatura), siempre del lado derecho (el izquierdo es el reflejo). Las que faltan usan la figura 3D
-const LAMINA=new Set(["c_aductor","c_avion","c_cars","c_fig4","c_flexor","c_lagarto","c_mariposa","c_mundo","c_puente","c_rotint","e_cobra","e_gato","e_libro","e_rodpecho","e_thread","h_angel","h_dorsal","h_pec","p_isquio","p_pieban","r_90","t_circulos","t_gemelo","t_pared","t_soleo"]), lamSrc=id=>`mov/${id}.jpg?v=1`, esIzq=l=>/^izq/.test(l||"");
+const LAMINA=new Set(["c_aductor","c_avion","c_cars","c_cuad","c_fig4","c_flexor","c_lagarto","c_mariposa","c_mundo","c_paloma","c_puente","c_rotint","e_cobra","e_gato","e_libro","e_nino","e_rodilla","e_rodpecho","e_thread","e_torsion","h_angel","h_cruzado","h_dorsal","h_pec","n_elev","n_lado","p_isquio","p_pieban","p_pliegue","p_pliegue1","p_sentado","p_split","r_90","t_circulos","t_gemelo","t_pared","t_soleo"]), lamSrc=id=>`mov/${id}.jpg?v=2`, esIzq=l=>/^izq/.test(l||"");
 function foto3(id,lado,cl=""){ if(LAMINA.has(id)) return `<img alt="" class="lam ${cl} ${esIzq(lado)?"izq":""}" src="${lamSrc(id)}">`; const k=id+(/^izq/.test(lado||"")?"i":"d"); if(ES3D&&M3.hay(id)&&!FOTO3[k]) M3.foto(id,lado,312,264).then(u=>{ FOTO3[k]=u; document.querySelectorAll(`img[data-f3="${k}"]`).forEach(x=>{ x.src=u; x.style.opacity=1; }); }).catch(()=>{});
   return `<img alt="" class="${cl}" data-f3="${k}" ${FOTO3[k]?`src="${FOTO3[k]}"`:`style="opacity:0"`}>`; }
 const movMini=id=>`<button class="movth" data-movvid="${id}" aria-label="Ver el movimiento: ${esc(MOV[id].n)}">${foto3(id)}<span>▶</span></button>`;
@@ -2049,7 +2122,7 @@ function figura(caja, id, lado, toque){ caja.innerHTML=`<button type="button" cl
   let x=null, gira=false; caja.addEventListener("pointerdown",e=>{ x=e.clientX; gira=false; }); caja.addEventListener("pointermove",e=>{ if(x!=null&&Math.abs(e.clientX-x)>8) gira=true; }); caja.addEventListener("click",e=>{ x=null; if(gira){ gira=false; e.preventDefault(); e.stopPropagation(); } },true);
   let en3d=false, pau=false;
   const pon=(i,l)=>{ caja.querySelectorAll(".lam,.vaviso").forEach(e=>e.remove());
-    if(LAMINA.has(i)){ if(en3d){ M3.quita(); en3d=false; } caja.insertAdjacentHTML("afterbegin",`<video class="lam ${esIzq(l)?"izq":""}" src="mov/${i}.mp4?v=1" poster="${lamSrc(i)}" aria-label="${esc(MOV[i].n)}" muted loop playsinline ${pau?"":"autoplay"}></video>`); }
+    if(LAMINA.has(i)){ if(en3d){ M3.quita(); en3d=false; } caja.insertAdjacentHTML("afterbegin",`<video class="lam ${esIzq(l)?"izq":""}" src="mov/${i}.mp4?v=2" poster="${lamSrc(i)}" aria-label="${esc(MOV[i].n)}" muted loop playsinline ${pau?"":"autoplay"}></video>`); }
     else if(en3d) M3.cambia(i,l); else if(ES3D&&M3.hay(i)){ en3d=true; M3.monta(caja,i,{lado:l,pausa:pau}).catch(aviso); } else aviso(); };
   pon(id,lado);
   return {cargar:pon, pausa:b=>{ pau=b; if(en3d) M3.pausa(b); const v=caja.querySelector("video"); if(v) b?v.pause():v.play().catch(()=>{}); }, fin:()=>{ if(en3d) M3.quita(); }}; }
@@ -2061,32 +2134,33 @@ function movVerVid(id){ const caja=document.getElementById("mv-"+id); if(!caja) 
   setTimeout(()=>{ try{ caja.scrollIntoView({behavior:"smooth", block:"nearest"}); }catch(_){} }, 50); }
 // Huecos fijos para triatlón (abrir la cadera, lumbar y cadena posterior, todos los días); el resto, según lo entrenado.
 const MOV_HUECOS={
-  ext:["c_flexor","c_lagarto","c_mundo"],                          // flexores de cadera: se acortan en la bici
-  lumbar:["e_gato","e_cobra","c_puente","e_rodpecho"],             // lumbar
-  post:["p_isquio","c_fig4","p_pieban","p_foamglu"],               // isquios y glúteo
-  hombro:["h_pec","h_dorsal","h_angel"],                           // pecho, hombro y dorsal
+  ext:["c_flexor","c_lagarto","c_mundo","c_cuad"],                 // flexores de cadera: se acortan en la bici
+  lumbar:["e_gato","e_cobra","c_puente","e_rodpecho","e_torsion","e_rodilla","e_nino"],             // lumbar
+  post:["p_isquio","c_fig4","p_sentado","c_paloma","p_pliegue1","p_split","p_pieban","p_pliegue","p_foamglu"],               // isquios y glúteo
+  hombro:["h_pec","h_dorsal","h_cruzado","h_angel"],                           // pecho, hombro y dorsal
+  cuello:["n_lado","n_elev"],                     // cuello: postura en la bici y respiración al nadar
   torac:["e_libro","e_thread"],              // espalda alta: acople y brazada
-  rot:["c_rotint","c_cars","c_avion","c_aductor"],                 // rotación y estabilidad de cadera (protege la rodilla)
-  pant:["t_soleo","t_gemelo","t_pared","t_escalon"]                // gemelo, sóleo y tobillo: carrera
+  rot:["c_rotint","c_cars","c_avion","c_aductor","c_mariposa"],             // rotación y estabilidad de cadera (protege la rodilla)
+  pant:["t_soleo","t_gemelo","t_pared","t_circulos","t_escalon"]                // gemelo, sóleo y tobillo: carrera
 };
 // Full body toca de todo; Upper y Lower solo su mitad
 const MOV_ZONA={ full:["Full body","cadera, espalda, hombros y piernas"], upper:["Upper","pecho, hombros y espalda"], lower:["Lower","cadera, glúteo, isquios y gemelos"] };
-const movArriba=id=>/^[he]_/.test(id)&&id!=="e_rodpecho"||id==="r_90";
-const enZona=(id,z)=>z==="upper"?movArriba(id):z==="lower"?!movArriba(id):true;
-const MOV_FIJO={ full:["ext","torac","post","hombro","lumbar"], upper:["hombro","torac","lumbar"], lower:["ext","post","rot","pant"] };
-const movDePie=id=>/^t_|^h_(pec|angel)|p_pieban|c_avion/.test(id)&&id!=="t_circulos"?0:1;   // primero de pie y luego en el suelo: menos levantarse
+const movArriba=id=>/^[hen]_/.test(id)&&!/^e_rod(pecho|illa)$/.test(id)||id==="r_90", MOV_AMBAS=new Set(["e_torsion","e_nino"]);
+const enZona=(id,z)=>MOV_AMBAS.has(id)?true:z==="upper"?movArriba(id):z==="lower"?!movArriba(id):true;
+const MOV_FIJO={ full:["ext","torac","post","hombro","lumbar"], upper:["hombro","torac","cuello","lumbar"], lower:["ext","post","rot","pant"] };
+const movDePie=id=>/^t_|^n_|^h_(pec|angel|cruzado)|p_(pieban|pliegue)|c_avion/.test(id)&&id!=="t_circulos"?0:1;   // primero de pie y luego en el suelo: menos levantarse
 const MOV_FOCO={
-  pierna:{t:"pierna", ids:["p_foamcua","p_foamglu","t_foam","c_fig4","p_foamlat","t_soleo","c_lagarto"]},
-  superior:{t:"tren superior", ids:["h_pec","h_dorsal","e_foamtor","h_pasos","h_foamdor","e_libro","h_angel","h_colgado"]},
-  bici:{t:"bici", ids:["c_flexor","p_foamcua","e_foamtor","c_fig4","e_cobra","h_pec","p_foamglu","e_thread","c_lagarto"]},
-  carrera:{t:"carrera", ids:["t_soleo","t_foam","p_isquio","t_gemelo","p_foamcua","c_fig4","t_pelota","c_avion"]},
-  natacion:{t:"natación", ids:["h_dorsal","h_pec","e_thread","h_angel","e_libro","t_circulos","h_foamdor"]},
-  descanso:{t:"día de descanso", ids:["e_gato","c_mundo","e_libro","t_soleo","p_isquio","e_thread","c_mariposa","c_puente","p_foamglu"]}
+  pierna:{t:"pierna", ids:["c_cuad","p_sentado","c_paloma","p_foamcua","p_foamglu","t_foam","c_fig4","p_foamlat","t_soleo","c_lagarto"]},
+  superior:{t:"tren superior", ids:["h_cruzado","n_lado","e_nino","h_pec","h_dorsal","e_foamtor","h_pasos","h_foamdor","e_libro","h_angel","h_colgado"]},
+  bici:{t:"bici", ids:["c_cuad","n_elev","p_split","c_paloma","n_lado","c_flexor","p_foamcua","e_foamtor","c_fig4","e_cobra","h_pec","p_foamglu","e_thread","c_lagarto"]},
+  carrera:{t:"carrera", ids:["p_pliegue1","c_cuad","p_split","c_paloma","t_soleo","t_foam","p_isquio","t_gemelo","p_foamcua","c_fig4","t_pelota","c_avion"]},
+  natacion:{t:"natación", ids:["h_cruzado","e_nino","n_lado","n_elev","h_dorsal","h_pec","e_thread","h_angel","e_libro","t_circulos","h_foamdor"]},
+  descanso:{t:"día de descanso", ids:["p_pliegue","e_torsion","e_nino","e_rodilla","p_sentado","e_gato","c_mundo","e_libro","t_soleo","p_isquio","e_thread","c_mariposa","c_puente","p_foamglu"]}
 };
 // Orden del flujo: soltar (rodillo, pelota) → movilizar → activar (control y fuerza) → respirar
 const MOV_ACTIVO=new Set(["t_tibial","t_equilibrio","t_excentrico","t_caminar","t_circulos","t_alfabeto","c_9090lift","c_cars","c_shinbox","c_avion","c_puente","h_angel","h_pasos"]);
 const movFase = id => /foam|pelota/.test(id) ? 0 : id==="r_90" ? 3 : MOV_ACTIVO.has(id) ? 2 : 1;
-const MOV_LADO = () => (A.movilidad&&A.movilidad.lado) || (PROPIO()?null:"der");   // lado delicado: más tiempo
+const MOV_LADO = () => null;   // los dos lados, siempre el mismo tiempo: el cuerpo queda compensado
 function focosDia(f){
   const D=new Date(f+"T00:00:00"), ac=actDia(f), o=[], hoy=iso(HOYD);
   // Lo hecho manda: en días pasados (o hoy con actividad) solo cuentan las sesiones hechas; lo extra entra por Garmin
@@ -2101,22 +2175,27 @@ function focosDia(f){
   return o.length?o:["descanso"];
 }
 // Pasos del flujo (cada lado es un paso). min = 10 o 15, pausas incluidas. Cambia cada día y evita lo hecho los 2 días anteriores;
-// «🔀 Otra combinación» suma 1 a registros.movilidad.var y baraja de nuevo.
+// Al elegir Full body, Upper o Lower (o con «🔀 Cambiar») sale otra mezcla al azar: movBaraja guarda la semilla en registros.movilidad.var.
 function movRecientes(f, dias=2){ const s=new Set(), D=new Date(f+"T12:00:00");
   for(let k=1;k<=dias;k++){ const m=movDe(iso(masDias(D,-k))); if(m&&m.hechos) Object.keys(m.hechos).forEach(id=>s.add(id)); } return s; }
 // Segundos de un ejercicio completo: postura, lado delicado y pausas para colocarse
 function durMov(id){ const e=MOV[id]; return e.s*e.l + (e.l===2&&MOV_LADO()&&/^t_|^c_/.test(id)?Math.round(e.s/2):0) + 3*e.l; }
-function flujoMov(f, min, z="full"){
+// Otra mezcla: de varias al azar, la que menos repite de la que hay ahora y de lo hecho hoy
+function movBaraja(f,z,min){ const r=REG[f]||(REG[f]={fecha:f}), m=r.movilidad=r.movilidad||{}, ya=new Set([...flujoMov(f,min,z).ids,...Object.keys(m.hechos||{})]); let mejor=null;
+  for(let k=0;k<12;k++){ const v=1+Math.floor(Math.random()*1e6), n=flujoMov(f,min,z,v).ids.filter(id=>ya.has(id)).length; if(!mejor||n<mejor[1]) mejor=[v,n]; }
+  m.var=mejor[0]; saveReg(f); }
+function flujoMov(f, min, z="full", vr=null){
   const focos=focosDia(f), lado=MOV_LADO(), obj=min*60, ids=[], m=movDe(f)||{}, rec=movRecientes(f);
-  const n=Math.round(new Date(f+"T12:00:00")/864e5) + 3*(m.var||0);
-  let t=0; const meter=id=>{ if(!id||!MOV[id]||MOV_NO.has(id)||!enZona(id,z)||ids.includes(id)||t+durMov(id)>obj+25) return; ids.push(id); t+=durMov(id); };
-  const rota=(lista,k)=>{ const l=lista.filter(id=>MOV[id]&&!MOV_NO.has(id)&&enZona(id,z)); if(!l.length) return []; const o=((n+k)%l.length+l.length)%l.length; return [...l.slice(o),...l.slice(0,o)]; };
-  const fresco=l=>[...l.filter(id=>!rec.has(id)), ...l.filter(id=>rec.has(id))];   // primero lo que no hiciste ayer ni anteayer
+  let sem=(Math.round(new Date(f+"T12:00:00")/864e5)*7919 + (vr??m.var??0)*104729 + z.length*31 + z.charCodeAt(0))>>>0;
+  const azar=()=>{ sem=(sem+0x6D2B79F5)>>>0; let x=sem; x=Math.imul(x^x>>>15,x|1); x^=x+Math.imul(x^x>>>7,x|61); return ((x^x>>>14)>>>0)/4294967296; };
+  const baraja=l=>l.map(x=>[azar(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  let t=0; const meter=id=>{ if(!id||!MOV[id]||MOV_NO.has(id)||!enZona(id,z)||ids.includes(id)||t+durMov(id)>obj+25) return false; ids.push(id); t+=durMov(id); return true; };
   if(z==="upper"||min>=15) meter("r_90");   // respiración para acabar
-  [...MOV_FIJO[z],...(z==="full"&&min>=15?["rot","pant"]:[])].forEach((h,k)=>meter(fresco(rota(MOV_HUECOS[h],k)).find(id=>!ids.includes(id))));
-  const fl=focos.map((k,j)=>fresco(rota(MOV_FOCO[k].ids, 2*j+1)));
-  for(let r=0;r<14;r++) fl.forEach(l=>meter(l[r]));
-  Object.keys(MOV_HUECOS).forEach((h,k)=>fresco(rota(MOV_HUECOS[h],k+1)).forEach(meter));   // si sobra tiempo: más cadera y espalda
+  // Equilibrio: una postura de cada zona del cuerpo por vuelta (primero las imprescindibles). Dentro de cada zona, al azar,
+  // antes lo que no hiciste ayer ni anteayer y lo que pega con lo que entrenas hoy
+  const pega=new Set(focos.flatMap(k=>MOV_FOCO[k].ids)), fijo=MOV_FIJO[z], zonas=[...baraja(fijo),...baraja(Object.keys(MOV_HUECOS).filter(h=>!fijo.includes(h)))];
+  const cola=Object.fromEntries(zonas.map(h=>[h,baraja(MOV_HUECOS[h]).map(id=>[id,(rec.has(id)?2:0)+(pega.has(id)&&azar()<.5?-1:0)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])]));
+  for(let v=0;v<12;v++) zonas.forEach(h=>{ while(cola[h].length&&!meter(cola[h].shift())); });
   ids.sort((a,b)=>(a==="r_90")-(b==="r_90")||movDePie(a)-movDePie(b)||movFase(a)-movFase(b));
   const rep=[]; for(const id of ids){ if(id==="r_90"||t+durMov(id)>obj+25) continue; if(t>=obj-20) break; rep.push(id); t+=durMov(id); }   // hay pocos: segunda vuelta hasta llegar al tiempo
   const fin=ids.filter(x=>x==="r_90"), pasos=[]; [...ids.filter(x=>x!=="r_90"),...rep,...fin].forEach(id=>{ const e=MOV[id];
@@ -2136,7 +2215,7 @@ function beep(fr,ms,cuando=0){ try{ const c=MP.ctx||(MP.ctx=new (window.AudioCon
   o.type="sine"; o.frequency.value=fr; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+.04); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.start(t); o.stop(t+d+.02); }catch(_){} }
 const tonoCambio=()=>{ beep(523,350); beep(392,500,.22); }, tonoEmpieza=()=>beep(523,600);   // baja = suelta y cambia · una nota = empieza
 function movStart(f,v){
-  const F=flujoMov(f,v,movZ()); MP={f, v, F, k:-1, left:8, pausa:false, prep:true, cambio:false};
+  const F=flujoMov(f,v,movZ()); MP={f, v, F, k:-1, left:3, pausa:false, prep:true, cambio:false};
   let el=document.getElementById("movplayer"); if(!el){ el=document.createElement("div"); el.id="movplayer"; document.body.appendChild(el); }
   if(CARDV){ CARDV.o.fin(); CARDV=null; }
   el.innerHTML=`<div class="mp-in"><div id="mptop"></div><div id="mpvid" class="mpvid"></div><div id="mpui"></div></div>`;
@@ -2152,8 +2231,8 @@ function movTick(){ if(!MP||MP.pausa) return; MP.left--;
       MP.cambio=true; MP.left=MP.pausaDe=pausaMov(a,sg); tonoCambio();
     } else { MP.k++; MP.cambio=false; MP.prep=false; MP.left=P[MP.k].s; tonoEmpieza(); } }
   movPaint(); }
-// Saltar: directo al siguiente ejercicio (también se salta el otro lado del actual), con sus segundos para colocarse
-function movSaltar(){ const P=MP.F.pasos, n=MP.k<0||MP.cambio?MP.k+1:MP.k; let j=n+1; while(P[j]&&P[j].id===P[n].id) j++;
+// Saltar: siempre al paso siguiente, que puede ser el otro lado del mismo estiramiento
+function movSaltar(){ const P=MP.F.pasos, n=MP.k<0||MP.cambio?MP.k+1:MP.k, j=n+1;
   if(!P[j]) return movEnd(true);
   if(MP.pausa&&MP.m3) MP.m3.pausa(false);
   MP.pausa=false; MP.k=j-1; MP.cambio=true; MP.prep=false; MP.left=MP.pausaDe=pausaMov(P[n],P[j]); tonoCambio();
@@ -2166,7 +2245,7 @@ function movEnd(fin){ if(!MP) return; clearInterval(MP.t); try{ MP.wl&&MP.wl.rel
   render(); if(fin){ beep(990,400); toast(`¡Hecho! ${minMov(f)}' de movilidad`); } }
 function movPaint(){ const top=document.getElementById("mptop"), ui=document.getElementById("mpui"); if(!ui||!MP) return;
   const P=MP.F.pasos, col=MP.k<0||MP.cambio, n=col?MP.k+1:MP.k, p=P[n], sig=P[n+1], id=p.id, e=MOV[id];   // col: colocándose para el paso n
-  const tot=col?(MP.k<0?8:MP.pausaDe):p.s, lado=MP.cambio&&P[MP.k].id===id;
+  const tot=col?(MP.k<0?3:MP.pausaDe):p.s, lado=MP.cambio&&P[MP.k].id===id;
   const resta=MP.left+(col?p.s:0)+P.slice(n+1).reduce((t,x,i)=>t+x.s+pausaMov(P[n+i],x),0), pct=Math.max(0,Math.min(100,Math.round((1-resta/segMov(MP.F))*100)));
   if(MP.fig!==id+p.lado){ MP.fig=id+p.lado; if(MP.m3) MP.m3.cargar(id, p.lado); else MP.m3=figura(document.getElementById("mpvid"), id, p.lado, `data-mp="p" aria-label="Pausar o seguir"`); }
   top.innerHTML=`<div style="text-align:center;font-size:16px;font-weight:600">Postura ${n+1} de ${P.length} · quedan ${Math.ceil(resta/60)}'</div>
@@ -2253,12 +2332,12 @@ app.addEventListener("click",async e=>{
   if(d.vol){ UI.vol=d.vol; render(); return; }
   if(d.sue){ UI.sue=d.sue; render(); return; }
   if(d.movv){ UI.movV=+d.movv; render(); return; }
-  if(d.movz){ UI.movZ=d.movz; render(); return; }
+  if(d.movz){ UI.movZ=d.movz; movBaraja(iso(HOYD),movZ(),minsMov()); render(); return; }
   if(d.movgo){ movStart(iso(HOYD), minsMov()); return; }
   if(d.sens){ const ff=iso(fecha(i)), gym=(fuerzaDia(i)||{}).id===d.sens, r=gym?tocar(i):(REG[ff]||(REG[ff]={fecha:ff})); r.fbs=r.fbs||{};
     const x=r.fbs[d.sens]=r.fbs[d.sens]||{}, v=+d.v; if(x.sens===v) delete x.sens; else { x.sens=v; if(gym) r.terminada=true; }
     if(!Object.keys(x).length) delete r.fbs[d.sens]; saveReg(ff); render(); return; }
-  if(d.movvar){ const f=iso(HOYD), r=REG[f]||(REG[f]={fecha:f}); r.movilidad=r.movilidad||{}; r.movilidad.var=(r.movilidad.var||0)+1; saveReg(f); render(); return; }
+  if(d.movvar){ movBaraja(iso(HOYD),movZ(),minsMov()); render(); return; }
   if(d.movvid){ movVerVid(d.movvid); return; }
   if(d.movchk){ const f=iso(HOYD), r=REG[f]||(REG[f]={fecha:f}); r.movilidad=r.movilidad||{}; const h=r.movilidad.hechos=r.movilidad.hechos||{};
     if(h[d.movchk]) delete h[d.movchk]; else h[d.movchk]=true; r.movilidad.v=minsMov(); r.movilidad.min=minMov(f); saveReg(f); render(); return; }

@@ -24,9 +24,9 @@ const L1=.30,L2=.26,P1=lar(sub(J[16],J[14])),P2=lar(sub(J[17],J[16]));
    h muñeca, e hacia dónde va el codo, q dedos, m palma, c dedos cerrados. Sin letra final = los dos lados; con L o R = uno. Una 4ª cifra = hueso al que va pegado */
 const DEF={p:[0,.975,0],r:[0,0,0],lu:[0,0,0],to:[0,0,0],n:[0,0,0],f:[.10,.085,-.02],k:[.08,0,1],t:[.12,0,1],u:[0,1,0],a:null,d:0,h:[.27,.91,.04],e:[.35,0,-1],q:[.05,-1,.12],m:[-1,0,.1],c:18};
 const espejo=(k,v)=>Array.isArray(v)?[-v[0],...v.slice(1).map((x,i)=>i===2&&x>5?x+DER:x)]:v;
-function P(o){ const r={}; for(const k in DEF){ if("p r lu to n".split(" ").includes(k)){ r[k]=o[k]||DEF[k]; continue; } const b=k in o?o[k]:DEF[k]; r[k+"L"]=k+"L" in o?o[k+"L"]:b; r[k+"R"]=k+"R" in o?o[k+"R"]:espejo(k,b); } 
+function P(o){ const r={}; for(const k in DEF){ if("p r lu to n".split(" ").includes(k)){ r[k]=k==="r"?[...(o[k]||DEF[k]),0].slice(0,4):o[k]||DEF[k]; continue; } const b=k in o?o[k]:DEF[k]; r[k+"L"]=k+"L" in o?o[k+"L"]:b; r[k+"R"]=k+"R" in o?o[k+"R"]:espejo(k,b); } 
   for(const s of ["L","R"]) if(r["a"+s]!=null&&!(("t"+s) in o)) r["t"+s]=null; return r; }
-const mezcla=(a,b,t)=>{ const r={}; for(const k in a){ const x=a[k],y=b[k]; r[k]=x==null||y==null?(t<.5?x:y):Array.isArray(x)?x.map((v,i)=>i===3?v:mix(v,y[i],t)):mix(x,y,t); } return r; };
+const mezcla=(a,b,t)=>{ const r={}; if(t>0&&t<1) for(const s of ["L","R"]){ const x=a["h"+s],y=b["h"+s]; if(x[3]!==y[3]||x[3]===3) (r._||(r._={}))[s]={a,b,t}; } for(const k in a){ if(k==="_") continue; const x=a[k],y=b[k]; r[k]=x==null||y==null?(t<.5?x:y):Array.isArray(x)?x.map((v,i)=>i===3&&k!=="r"?v:mix(v,y[i],t)):mix(x,y,t); } return r; };
 /* ---- topes del cuerpo: ningún tobillo ni muñeca puede pasar de aquí, diga lo que diga la postura ---- */
 function topeTobillo(gs,gf,sx){ const R=mm(tr(gs),gf), z=mv(R,[0,0,1]), y=mv(R,[0,1,0]), g=180/Math.PI;   // punta y empeine vistos desde la espinilla
   const fl=lim(Math.atan2(z[1],z[2])*g,-62,38), gi=lim(Math.asin(lim(z[0],-1,1))*g*sx,-25,30), z1=nor([Math.sin(gi*sx/g),Math.cos(gi/g)*Math.sin(fl/g),Math.cos(gi/g)*Math.cos(fl/g)]);
@@ -35,7 +35,7 @@ function topeTobillo(gs,gf,sx){ const R=mm(tr(gs),gf), z=mv(R,[0,0,1]), y=mv(R,[
 function topeMuneca(ga,gh,dr){ const a=mv(ga,dr), b=mv(gh,dr), an=Math.acos(lim(dot(a,b),-1,1)), mx=78*G2R; if(an<=mx) return gh; return mm(eje(nor(cru(b,a)),an-mx),gh); }
 /* ---- de la postura a los huesos ---- */
 function huesos(o){
-  const g=Array(NB).fill(ID), w=J.map(x=>x), pon=(k,par,m)=>{ g[k]=m; w[k]=add(w[par],mv(g[par],sub(J[k],J[par]))); };
+  const PC=[]; const g=Array(NB).fill(ID), w=J.map(x=>x), pon=(k,par,m)=>{ g[k]=m; w[k]=add(w[par],mv(g[par],sub(J[k],J[par]))); };
   const col=(v,f)=>mm(mm(ry(v[2]*f),rz(-v[1]*f)),rx(v[0]*f)), glo=(v,b)=>v.length>3?add(w[v[3]],mv(g[v[3]],sub(v,J[v[3]]))):v;
   w[0]=o.p; g[0]=mm(mm(mm(ry(o.r[1]),rx(o.r[0])),rz(-o.r[2])),ry(o.r[3]||0));
   pon(1,0,mm(g[0],col(o.lu,.5))); pon(2,1,mm(g[1],mm(col(o.lu,.5),col(o.to,.25)))); pon(3,2,mm(g[2],col(o.to,.75))); pon(4,3,mm(g[3],col(o.n,.5))); pon(5,4,mm(g[4],col(o.n,.5)));
@@ -47,20 +47,24 @@ function huesos(o){
     w[N.SN+b]=w[N.KN+b]=K; w[N.FO+b]=Fo; w[N.HI+b]=w[T]; g[N.HI+b]=medio(g[0],g[T]); g[N.KN+b]=medio(g[T],g[N.SN+b]);
     const t=o["t"+S]; g[N.FO+b]=t?mm(cols(...(()=>{ const z=nor(t), y0=o["u"+S], y=nor(sub(y0,mul(z,dot(y0,z)))); return [cru(y,z),y,z]; })()),ry(0)):mm(g[N.SN+b],rx(o["a"+S]||0)); g[N.FO+b]=topeTobillo(g[N.SN+b],g[N.FO+b],sx);
     pon(N.TO+b,N.FO+b,mm(g[N.FO+b],rx(-o["d"+S]))); }
-  for(const s of [0,1]){ const S=s?"R":"L", b=s*DER, sx=s?-1:1, hv=o["h"+S], H=glo(hv), rel=hv.length>3?g[hv[3]]:ID, C=N.CL+b, U=N.UA+b;
+  for(const s of [0,1]){ const S=s?"R":"L", b=s*DER, sx=s?-1:1, C=N.CL+b, U=N.UA+b, giro=(p,k)=>{ const v=p[k+S]; return v&&p["h"+S].length>3?mv(g[p["h"+S][3]],v):v; };
+    let H, eo, qo, mo; const X=o._&&o._[S];
+    if(X){ const c=add(w[3],mv(g[3],sub(J[U],J[3]))), A=sub(glo(X.a["h"+S]),c), B=sub(glo(X.b["h"+S]),c), an=Math.acos(lim(dot(nor(A),nor(B)),-1,1)), se=Math.sin(an), t=X.t, d=se<1e-3?nor(A):add(mul(nor(A),Math.sin((1-t)*an)/se),mul(nor(B),Math.sin(t*an)/se));
+      H=add(c,mul(nor(d),mix(lar(A),lar(B),t))); const z=k=>{ const x=giro(X.a,k), y=giro(X.b,k); return x&&y?add(mul(nor(x),1-t),mul(nor(y),t)):x||y; }; eo=z("e"); qo=z("q"); mo=z("m"); }
+    else { H=glo(o["h"+S]); eo=giro(o,"e"); qo=giro(o,"q"); mo=giro(o,"m"); }
     w[C]=add(w[3],mv(g[3],sub(J[C],J[3]))); const loc=mv(tr(g[3]),nor(sub(H,add(w[3],mv(g[3],sub(J[U],J[3])))))), sube=lim((loc[1]+.25)*24,-4,30), del=lim(loc[2]*16-loc[0]*sx*-0-(loc[0]*sx<0?loc[0]*sx*14:0),-14,24);
     g[C]=mm(g[3],mm(ry(-sx*del),rz(sx*sube))); w[U]=w[N.SH+b]=add(w[C],mv(g[C],sub(J[U],J[C])));
-    const [K,Hd,q]=dos(w[U],H,L1,L2,mv(rel,o["e"+S])), d1=sub(K,w[U]), d2=sub(Hd,K), ax=nor(cru(nor(sub(Hd,w[U])),q)), dr=nor(sub(J[N.FA+b],J[U])), a0=nor(cru(dr,[0,0,-1]));
+    const [K,Hd,q]=dos(w[U],H,L1,L2,eo), d1=sub(K,w[U]), d2=sub(Hd,K), ax=(PC[s]=q,nor(cru(nor(sub(Hd,w[U])),q))), dr=nor(sub(J[N.FA+b],J[U])), a0=nor(cru(dr,[0,0,-1]));
     g[U]=mm(marco(d1,ax),tr(marco(dr,a0))); let ga=mm(marco(d2,ax),tr(marco(dr,a0)));
-    const hq=o["q"+S], gh=hq?topeMuneca(ga,mm(marco(mv(rel,hq),mv(rel,o["m"+S])),tr(marco(dr,[-Q*sx,-Q,0]))),dr):ga;
+    const hq=qo, gh=hq?topeMuneca(ga,mm(marco(hq,mo),tr(marco(dr,[-Q*sx,-Q,0]))),dr):ga;
     const D=mm(tr(ga),gh), u=dr, tw=2*Math.atan2(dot([D[7]-D[5],D[2]-D[6],D[3]-D[1]],u),1+D[0]+D[4]+D[8]); if(hq) ga=mm(ga,eje(u,tw*.6));
     g[N.FA+b]=ga; w[N.FA+b]=w[N.EL+b]=K; g[N.EL+b]=medio(g[U],ga); g[N.SH+b]=medio(g[C],g[U]); w[N.HA+b]=Hd; g[N.HA+b]=gh;
     pon(N.FI+b,N.HA+b,mm(gh,eje([sx*0,0,sx*-1].map((x,i)=>i===2?-sx:0),o["c"+S]*G2R*1))); }
-  return {g,w};
+  return {g,w,pc:PC,ho:["L","R"].map(S=>{ const h=o["h"+S], X=o._&&o._[S]; return h.length>3&&h[3]!==3&&!X?[h[3],...sub(h,J[h[3]])]:null; }),l:["L","R"].map(S=>{ const z=p=>p["h"+S][3]===3?1:0, X=o._&&o._[S]; return X?mix(z(X.a),z(X.b),X.t):z(o); })};
 }
 /* ---- músculos que se iluminan: óvalos sobre el cuerpo en reposo (centro, radios); * = en los dos lados ---- */
 const MUS={ flexor:[[.09,.93,.09],[.06,.13,.07]], cuad:[[.105,.72,.07],[.075,.19,.06]], isquio:[[.098,.70,-.07],[.07,.19,.055]], gluteo:[[.085,.93,-.12],[.09,.10,.08]], aductor:[[.03,.79,.0],[.045,.13,.08]], gemelo:[[.10,.38,-.065],[.055,.11,.05]], soleo:[[.10,.25,-.045],[.045,.12,.045]],
-  tobillo:[[.103,.09,.03],[.05,.05,.05]], planta:[[.108,.0,.04],[.05,.02,.13]], lateral:[[.175,.72,.0],[.05,.20,.08]], lumbar:[[.045,1.07,-.11],[.08,.11,.06]], espalda:[[.05,1.34,-.13],[.10,.15,.06]], dorsal:[[.165,1.27,-.05],[.06,.15,.09]], pecho:[[.09,1.39,.11],[.09,.08,.05]], hombro:[[.21,1.45,-.01],[.075,.08,.08]], abdomen:[[.04,1.13,.10],[.09,.15,.05]], costado:[[.14,1.17,.02],[.05,.15,.09]], cadera:[[.15,.93,-.02],[.06,.08,.08]] };
+  tobillo:[[.103,.09,.03],[.05,.05,.05]], planta:[[.108,.0,.04],[.05,.02,.13]], lateral:[[.175,.72,.0],[.05,.20,.08]], trapecio:[[.085,1.50,.0],[.07,.05,.05]], lumbar:[[.045,1.07,-.11],[.08,.11,.06]], espalda:[[.05,1.34,-.13],[.10,.15,.06]], dorsal:[[.165,1.27,-.05],[.06,.15,.09]], pecho:[[.09,1.39,.11],[.09,.08,.05]], hombro:[[.21,1.45,-.01],[.075,.08,.08]], abdomen:[[.04,1.13,.10],[.09,.15,.05]], costado:[[.14,1.17,.02],[.05,.15,.09]], cadera:[[.15,.93,-.02],[.06,.08,.08]] };
 /* ---- WebGL ---- */
 const VS=`#version 300 es
 precision highp float; layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 c; layout(location=3) in vec4 bi; layout(location=4) in vec4 bw;
