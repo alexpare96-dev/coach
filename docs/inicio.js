@@ -57,7 +57,7 @@ function vEstado(i, lista, sem, malo, acts){
   return `<div class="card estado ${futuro?"":["verde","ambar","rojo"][n]}">
     ${futuro?"":`<div class="est-c">${anillo(EN&&EN.v,EN&&EN.v!=null?Math.max(nivEst(EN.v),n):n)}<div class="tx"><h3>${tit}</h3><p>${clave1}</p></div></div>
     <div class="grid4 est-d">${E.T.map(([v,k,p,c,b])=>`<div class="stat ${c||""}"><span>${k}</span><b>${v}</b><u><i style="width:${b||0}%"></i></u><em class="${c}">${p||"sin dato"}</em></div>`).join("")}</div>
-    <details class="explica" data-ab="por" style="margin-top:8px" ${UI.ab.por?"open":""}><summary>Ver por qué</summary>${n&&por?`<p class="small">${por}</p>`:""}<p class="small muted">${E.sco>0?`Sleep score de anoche: <b style="color:var(--text)">${Math.round(E.sco)}</b>. `:""}El Estado va de 0 a 100 y lo calcula la app: HRV (35 %), sueño (30 %), pulso (20 %) y frescura (15 %). Barra más llena, mejor.${EN&&EN.q.length?` Con esos datos salen <b style="color:var(--text)">${EN.base}</b>; hoy se restan ${EN.q.map(x=>`${x[0]} por ${x[1]}`).join(" y ")}.`:""} De 70 a 90 es una buena semana; de 50 a 69, regular; menos de 50, mal.</p></details>
+    <details class="explica" data-ab="por" style="margin-top:8px" ${UI.ab.por?"open":""}><summary>Ver por qué</summary>${n&&por?`<p class="small">${por}</p>`:""}<p class="small muted">${E.sco>0?`Sleep score de anoche: <b style="color:var(--text)">${Math.round(E.sco)}</b>. `:""}El Estado va de 0 a 100 y lo calcula la app: HRV (35 %), sueño (30 %), pulso (20 %) y frescura (15 %). Barra más llena, mejor.${EN&&EN.q.length?` Con esos datos salen <b style="color:var(--text)">${EN.base}</b>; hoy se restan ${EN.q.map(x=>`${x[0]} por ${x[1]}`).join(" y ")}.`:""} De 70 a 90 es una buena semana; de 50 a 69, regular; menos de 50, mal.</p>${i===HOY&&!UI.ck&&num(ck.sueno)!=null&&ck.piernas&&ck.rodilla!=null?`<div class="row between" style="gap:10px"><span class="muted small">Check-in: sueño ${hMin(num(ck.sueno))} · piernas ${6-ck.piernas}/5 · rodilla ${rod5(ck.rodilla)}/5</span><button class="btn ghost small" data-ck="1">Cambiar</button></div>`:""}</details>
     ${viejo?`<p class="muted small" style="margin:8px 0 0">${E.u?`El reloj no ha enviado la última noche: sueño, HRV y pulso son del ${noche} y no cuentan para hoy.`:"Sin noches recientes en Garmin."}${pas?"":" Duerme con el reloj y abre Garmin Connect por la mañana."}</p>`:""}`}
     <div class="tocan"><div class="muted small">${i===HOY?"Hoy te toca":pas?"Te tocaba":"Te toca"}</div>${toca}
     ${hechas.length?`<div class="small" style="margin-top:6px;color:var(--green)">✓ Ya has hecho: ${hechas.map(a=>`${esc(a.nombre||a.tipo)} (${hm(a.duracion_s)})`).join(", ")}</div>`:""}
@@ -67,10 +67,11 @@ function vEstado(i, lista, sem, malo, acts){
 function vCheckin(i,f,c){
   if(i>HOY) return "";
   const y=num(c.sueno), hecho=y!=null&&c.piernas&&c.rodilla!=null;
+  if(hecho&&!UI.ck&&i===HOY) return "";   // hoy, ya hecho: desaparece (se corrige desde «Ver por qué»)
   if(hecho&&!UI.ck) return `<div class="card row between" style="gap:10px"><span><b>✓ Check-in hecho</b><br><span class="muted small">Sueño ${hMin(y)} · piernas ${6-c.piernas}/5 · rodilla ${rod5(c.rodilla)}/5</span></span><button class="btn ghost small" data-ck="1">Cambiar</button></div>`;
   if(!hecho&&!UI.ck&&y==null&&!c.piernas&&c.rodilla==null) return `<div class="card row between" style="gap:10px"><span><b>¿Cómo estás ${i===HOY?"hoy":"el "+diaLargo(i)}?</b><br><span class="muted small">Sueño, piernas y rodilla</span></span><button class="btn small" data-ck="1">Check-in</button></div>`;
-  return `<div class="card"><div class="row between"><h3>¿Cómo estás ${i===HOY?"hoy":"el "+diaLargo(i)}?</h3>${hecho?`<button class="btn ghost small" data-ck="0">Listo</button>`:""}</div>
-    <p class="muted small" style="margin:4px 0 0">Ajusta tu estado y, si hace falta, el entreno del día.</p>${escalas(c)}</div>`;
+  return `<div class="card"><div class="row between"><h3>¿Cómo estás ${i===HOY?"hoy":"el "+diaLargo(i)}?</h3></div>
+    <p class="muted small" style="margin:4px 0 0">Ajusta tu estado y, si hace falta, el entreno del día.</p>${escalas(c)}<button class="btn" style="margin-top:14px;width:100%" data-ck="0">Guardar</button></div>`;
 }
 
 function vResumenDia(lista, r, f){
@@ -115,5 +116,5 @@ function vMovilidad(){
   <p class="muted small">Toca la figura para verla moverse y arrástrala de lado para girarla. En rojo, lo que se estira y hacia dónde. Tensión agradable, nunca dolor; en la rodilla, rango cómodo y sin rebotes.</p>`;
 }
 document.getElementById("app").addEventListener("click",e=>{ const b=e.target.closest("[data-ck],[data-mv14]"); if(!b) return;
-  if(b.dataset.ck!==undefined) UI.ck=b.dataset.ck==="1"; else { const k=+b.dataset.mv14; UI.mv14=UI.mv14===k?null:k; }
+  if(b.dataset.ck!==undefined) { UI.ck=b.dataset.ck==="1"; if(!UI.ck) document.querySelectorAll("#app [data-rg]").forEach(guardaBarra); } else { const k=+b.dataset.mv14; UI.mv14=UI.mv14===k?null:k; }
   render(); });

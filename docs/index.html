@@ -263,7 +263,7 @@ nav button.on{color:var(--accent2)}
 <script src="posturas3d.js?v=3"></script>
 <script src="analisis.js?v=6"></script>
 <script src="completo.js?v=4"></script>
-<script src="inicio.js?v=6"></script>
+<script src="inicio.js?v=7"></script>
 <script>
 /* =====================================================================
    CLAUDE COACH · dashboard
@@ -281,7 +281,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="20";   // la misma que en version.json
+const VERSION="21";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
@@ -911,7 +911,7 @@ const hMin=x=>fmtMin(Math.round(x*60));
 function barraSueno(f){ const x=suenoDe(f), hay=x.y!=null;
   return `<div class="barra ${hay?"":"vacia"}" style="margin-top:12px"><div class="row between"><label class="f" style="margin:0">¿Cuánto has dormido?</label>
       <b class="barra-v">${hay?hMin(x.y):"sin marcar"}</b></div>
-    <input type="range" min="4" max="12" step="0.25" value="${hay?Math.max(4,Math.min(12,x.y)):8}" data-rg="sueno" aria-label="Horas de sueño">
+    <input type="range" min="4" max="12" step="0.25" value="${hay||x.g!=null?Math.max(4,Math.min(12,hay?x.y:Math.round(x.g*4)/4)):8}" data-rg="sueno" aria-label="Horas de sueño">
     <div class="row between muted small"><span>4 h</span><span>${x.g!=null&&hay?`Garmin ${hMin(x.g)} · cuenta <b style="color:var(--text)">${hMin(x.m)}</b>`:x.g!=null?`Garmin dice ${hMin(x.g)}`:""}</span><span>12 h</span></div></div>`;
 }
 function escalas(c){
