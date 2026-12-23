@@ -224,7 +224,9 @@ nav button.on{color:var(--accent2)}
 .cal{height:clamp(340px,50vh,540px);overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;position:relative;padding-top:0}
 .calS{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:8px;background:var(--card2);margin:0 -14px;padding:7px 14px;font-size:12.5px;color:var(--muted)}.calS b{color:var(--text)}.calS+.dia{border-top:0!important}.sem .dia.vacia{cursor:default}
 .sem .fe{flex:none;width:34px;text-align:center;font-size:11px;color:var(--muted);text-transform:uppercase;line-height:1.25}.sem .fe b{display:block;font-size:18px;color:var(--text)}.sem .today .fe,.sem .today .fe b{color:var(--accent2)}
-.sem .cu{flex:1;min-width:0;align-self:center}.sem .ses{padding:3px 0;border:0}.sem .ses .body{line-height:1.3}.sem .dia.target{outline:1.5px dashed var(--accent2);outline-offset:-2px;border-radius:12px;padding-left:6px;padding-right:6px}
+.sem .cu{flex:1;min-width:0;align-self:center}.sem .ses{padding:3px 0;border:0}.sem .ses .body{line-height:1.3}.cal [data-mv]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:grab}.cal.arrastrando .dia:not(.cabe) .cu,.cal.arrastrando .dia:not(.cabe) .fe{opacity:.3}.cal .dia.target{outline:2px solid var(--accent2);outline-offset:-3px;border-radius:14px;background:#06B6D422}.cogido{opacity:.3}
+.fantasma{position:fixed;z-index:60;margin:0;pointer-events:none;background:var(--card2);border:1px solid var(--accent)!important;border-radius:12px;padding:10px 12px!important;box-shadow:0 12px 30px #000a;box-sizing:border-box}.fantasma .body{line-height:1.3}
+.ausop{display:block;width:100%;text-align:left;background:var(--card2);color:var(--text);border-radius:12px;padding:10px 12px;margin-top:8px;box-shadow:inset 0 0 0 1px var(--line);font-size:15px}.ausop.on{box-shadow:inset 0 0 0 2px var(--accent);background:#3B82F622}
 .pill.nuevo{background:#06B6D422;color:var(--accent2);font-size:11px;padding:2px 7px;vertical-align:2px}
 .est-c{display:flex;gap:14px;align-items:center}.est-c .tx{flex:1;min-width:0}.est-c h3{font-size:19px;line-height:1.2}.est-c p{margin:4px 0 0;font-size:14px;color:var(--muted);line-height:1.35}
 .anillo{width:84px;height:84px;flex:none}.an-v{font-size:22px;font-weight:800;fill:var(--text)}.an-t{font-size:8px;font-weight:700;letter-spacing:.6px}
@@ -281,7 +283,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="21";   // la misma que en version.json
+const VERSION="22";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
@@ -325,8 +327,10 @@ function semanasDesdeParon(Lu){
   return 0;
 }
 /* ---------- viajes, vacaciones y días fuera (perfil.ausencias) ---------- */
-const AUS={ sinbici:["🏝","Sin bici · gimnasio completo"], gym:["🧳","Viaje con gimnasio"], nada:["🏨","Viaje sin gimnasio"], vacas:["🏖","Vacaciones / descanso"], esqui:["⛷","Esquí"], enfermo:["🤒","Enfermo"] };
-const ausenciaDe = f => (A.ausencias||[]).find(x=>x.desde<=f && f<=x.hasta) || null;
+const AUS={ gym:["🧳","Vacaciones con gimnasio"], vacas:["🏖","Vacaciones sin gimnasio"], enfermo:["🤒","No disponible / enfermo"],
+  sinbici:["🏝","Sin bici · gimnasio completo"], nada:["🏨","Viaje sin gimnasio"], esqui:["⛷","Esquí"] };   // estos tres ya no se ofrecen: solo por si hay antiguos guardados
+const AUS_OP={ gym:"Sigue el plan. La bici pasa a bici estática o elíptica.", vacas:"Sin entrenos: descanso total.", enfermo:"Sin entrenos. Al volver, unos días suaves." };
+const ausenciaDe = f => (A.ausencias||[]).findLast(x=>x.desde<=f && f<=x.hasta) || null;   // si dos se pisan, manda la última
 const enfermoSemana = L => [0,1,2,3,4,5,6].some(d=>(ausenciaDe(iso(masDias(L,d)))||{}).tipo==="enfermo");
 function semanaFuera(L){ let n=0; for(let d=0;d<7;d++){ const a=ausenciaDe(iso(masDias(L,d))); if(a && a.tipo!=="sinbici") n++; } return n>=3; }
 function sesAus(tipo, s){
@@ -345,8 +349,8 @@ function sesAus(tipo, s){
     obj:"Llegar suelto a la vuelta.", texto:"Tobillo en pared, cadera 90/90, gato-camello, puente de glúteo. Suave y sin dolor."};
   if(tipo==="vacas") return {ico:"🏖", tipo:"activo", titulo:"Vacaciones", sub:"Sin plan", dur:0, int:"baja",
     obj:"Desconectar: descansar también construye forma.", texto:"Si te apetece: pasear, nadar o bici de paseo. Sin reloj ni vatios."};
-  if(tipo==="enfermo") return {ico:"🤒", tipo:"activo", titulo:"Recuperarte", sub:"Sin entreno", dur:0, int:"baja",
-    obj:"Curarte. La forma vuelve rápido; una recaída cuesta semanas.", texto:"Nada de entrenar con fiebre o malestar general. Al volver, el sistema empezará suave."};
+  if(tipo==="enfermo") return {ico:"🤒", tipo:"activo", titulo:"Sin entreno", sub:"No disponible o enfermo", dur:0, int:"baja",
+    obj:"Descansar. La forma vuelve rápido.", texto:"Si estás malo, nada de entrenar con fiebre o malestar general. Al volver, los primeros días serán suaves."};
   if(tipo==="esqui") return {ico:"⛷", tipo:"activo", titulo:"Esquí", sub:"Cuenta como carga de piernas", dur:0, int:"media",
     obj:"Disfrutar cuidando la rodilla: llega a la primera bajada con las piernas calientes.",
     texto:"Antes: 10' de movilidad de cadera + 10 sentadillas sin dolor. Para cuando notes las piernas sin control: ahí llegan las caídas."};
@@ -486,7 +490,7 @@ async function publicarPlan(forzar){
 /* ---------- estado ---------- */
 let sb=null, USER=null;
 let EST={ semanas:{} }, REG={}, OURA={}, ACT=[];
-const UI={ tab:"hoy", dia:HOY, mover:null, ab:{} };
+const UI={ tab:"hoy", dia:HOY, ab:{} };
 let sync={ txt:"", cls:"" };
 const CK="coach-cache-v1", PK="coach-pendientes-v1";
 
@@ -657,7 +661,7 @@ function vueltaEnfermo(f){
 }
 // Semáforo de un día que no es de esta semana: solo cuenta la vuelta tras estar enfermo
 function semFuera(f){ const vu=vueltaEnfermo(f);
-  return {nivel:vu?vu.nivel:0, motivos:vu?[`vuelta tras estar enfermo: día ${vu.dia} de ${vu.largo}`]:[], rodilla:false, parar:false, extra:false, vuelta:!!vu}; }
+  return {nivel:vu?vu.nivel:0, motivos:vu?[`vuelta tras el parón: día ${vu.dia} de ${vu.largo}`]:[], rodilla:false, parar:false, extra:false, vuelta:!!vu}; }
 function semaforo(i){
   const f=iso(fecha(i)), r=REG[f]||{}, c=r.checkin||{}, o=OURA[f];
   const fAyer=iso(masDias(fecha(i),-1)), fbsA=Object.values((REG[fAyer]||{}).fbs||{}), ayer=(REG[fAyer]||{}).feedback||(fbsA.length?{}:undefined), cuAyer=ayer&&ayer.cumpl;
@@ -689,7 +693,7 @@ function semaforo(i){
   const st=sintomas(fecha(i));
   if(st && st.nivel){ nivel=Math.max(nivel, st.nivel); motivos.push(`detector de síntomas: ${NOM_SINT[st.nivel].toLowerCase()}`); }
   const vu=vueltaEnfermo(f);
-  if(vu){ nivel=Math.max(nivel, vu.nivel); motivos.push(`vuelta tras estar enfermo: día ${vu.dia} de ${vu.largo}${vu.nivel===2?", solo suave":", sin series intensas"}`); }
+  if(vu){ nivel=Math.max(nivel, vu.nivel); motivos.push(`vuelta tras el parón: día ${vu.dia} de ${vu.largo}${vu.nivel===2?", solo suave":", sin series intensas"}`); }
   nivel=Math.min(nivel,2);
   const extra = nivel===0 && cuAyer==="menos" && (!c.piernas || c.piernas>=4);
   if(extra) motivos.push("ayer hiciste menos");
@@ -751,7 +755,7 @@ function ajustar(s, sem, f){
     if(sem.vuelta && sem.nivel===1 && s.int==="alta"){
       t.titulo+=" → Z2"; t.dur=Math.min(s.dur,75);
       t.pasos=[{n:"Rodaje Z2", reps:1, min:t.dur, lo:Math.round(A.ftp*.56), hi:Math.round(A.ftp*.72), z:2}];
-      t.cambios.push("Vuelta tras estar enfermo: primero volumen suave, las series vuelven en unos días");
+      t.cambios.push("Vuelta tras el parón: primero volumen suave, las series vuelven en unos días");
       t.obj="Volver a coger el ritmo sin series: Z2 constante, pulso estable."; return t;
     }
     if(sem.nivel===2){
@@ -861,6 +865,7 @@ function pintar(){
 app.addEventListener("focusout",()=>{ if(!renderPend) return; clearTimeout(renderTimer); renderTimer=setTimeout(()=>{ renderPend=false; pintar(); },300); });
 function setSync(txt,cls){ sync={txt,cls}; const el=document.getElementById("sync"); if(el){ el.textContent=txt; el.className="sync "+cls; } }
 function render(){
+  if(ARR&&ARR.on){ ARR.pinta=true; return; }   // a mitad de un arrastre no se repinta
   if(!USER) return;
   if(sinPlan()) return vAlta();
   document.getElementById("nav").classList.remove("hidden");
@@ -901,7 +906,7 @@ function header(){
   const otro=(UI.dv||UI.deCal||(UI.tab==="hoy"&&UI.dia!==HOY))&&!UI.info, D=UI.dv?new Date(UI.dv+"T00:00:00"):fecha(UI.dia);
   const tit=UI.info?"Información":otro?mayus(D.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"short"})):{hoy:`Hola${A.nombre?", "+esc(A.nombre):""}`,semana:"Entrenos",movilidad:"Movilidad",progreso:"Progreso"}[UI.tab];
   const sub=antes?`Tu plan empieza el ${new Date(A.plan.inicio+"T00:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long"})}`
-    :iso(LS)<A.bloques[0][1]?"Antes del plan":iso(UI.dv&&!UI.info?D:HOYD)>reto?"Plan terminado":`${esc(b.nombre)} · semana ${b.sem}${b.ausente?(enfermoSemana(LS)?" · enfermo":" · fuera"):b.descarga?" · descarga":b.vuelta===1?" · vuelta suave":""}`;
+    :iso(LS)<A.bloques[0][1]?"Antes del plan":iso(UI.dv&&!UI.info?D:HOYD)>reto?"Plan terminado":`${esc(b.nombre)} · semana ${b.sem}${b.ausente?(enfermoSemana(LS)?" · no disponible":" · fuera"):b.descarga?" · descarga":b.vuelta===1?" · vuelta suave":""}`;
   return `<div class="cab"><div style="min-width:0"><h1>${tit}</h1><div class="cab-sub">${sub}${dias===0?` · <b style="color:var(--accent2)">¡Hoy es el día!</b>`:dias!=null?` · <b style="color:var(--accent2)">${dias} ${dias===1?"día":"días"}</b> para ${esc(proximo.corto||proximo.nombre||"tu reto")}`:""} · <span id="sync" class="sync ${sync.cls}">${sync.txt}</span></div></div>
     ${UI.info||otro?`<button class="btn ghost small" data-volver="1">${UI.info?"Cerrar":UI.dv||UI.deCal?"← Calendario":"Volver a hoy"}</button>`:`<button class="ibtn" data-info="1" aria-label="Información y ajustes"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 22h5v14M19 36h12"/><circle cx="24" cy="12" r="1.8" fill="currentColor"/></svg></button>`}</div>`;
 }
@@ -1035,7 +1040,7 @@ function vHoy(){
   ${i===HOY?vAjuste():""}
   ${i===HOY?vParte():""}
   ${ausenciaDe(f)?`<div class="card aus">${AUS[ausenciaDe(f).tipo][0]} <b>${AUS[ausenciaDe(f).tipo][1]}</b>${ausenciaDe(f).nota?" · "+esc(ausenciaDe(f).nota):""}<div class="muted small">${ausenciaDe(f).tipo==="sinbici"?"Fuerza normal y la bici pasa a máquina con el mismo objetivo. El surf y las caminatas suman como fondo suave: si un día haces 2 h de surf, sáltate la Z2 opcional. ":"Hoy el plan está adaptado. "}Cámbialo en Entrenos, con el botón «+ Viaje».</div>
-    ${i===HOY&&ausenciaDe(f).tipo==="enfermo"?`<div class="row" style="gap:8px;margin-top:10px"><button class="btn small" data-malo="sigo">🤒 Mañana sigo malo</button><button class="btn ghost small" data-malo="bien">💪 Ya estoy bien</button></div>
+    ${i===HOY&&ausenciaDe(f).tipo==="enfermo"?`<div class="row" style="gap:8px;margin-top:10px"><button class="btn small" data-malo="sigo">Mañana sigo igual</button><button class="btn ghost small" data-malo="bien">💪 Ya puedo entrenar</button></div>
       <div class="muted small" style="margin-top:6px">Termina ${ausenciaDe(f).hasta===f?"hoy":"el "+new Date(ausenciaDe(f).hasta+"T00:00:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric"})}. Al volver: ${vueltaTexto(ausenciaDe(f))}.</div>`:""}</div>`:""}
   ${i===HOY&&!ausenciaDe(f)&&sem.sint&&sem.sint.nivel&&!r.sintOk?`<div class="card malo"><b>🤒 ¿Estás malo?</b><div class="small" style="margin-top:4px">Garmin ve algo raro en tus últimas noches: ${sem.sint.senales.map(esc).join(", ")}. Si te encuentras mal, márcalo y el plan se adapta.</div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn small" data-malo="si">Sí, estoy malo</button><button class="btn ghost small" data-malo="no">No, estoy bien</button></div></div>`:""}
@@ -1136,7 +1141,7 @@ const calMax=()=>PROPIO()?(A.plan.semanas?Math.max(4,numSem(masDias(new Date(A.p
 function calRango(){ const c=UI.cal||(UI.cal={a:-6,b:8,y:null}); c.a=Math.max(c.a,calMin()); c.b=Math.min(c.b,calMax()); return c; }
 const dm=D=>D.toLocaleDateString("es-ES",{day:"numeric",month:"short"});
 function calFilas(){
-  const c=calRango(), sel=UI.mover, modo=UI.modoMover||!!sel, hoy=iso(HOYD), idx={};
+  const c=calRango(), hoy=iso(HOYD), idx={};
   ACT.forEach(a=>{ const f=fechaAct(a); (idx[f]=idx[f]||[]).push(a); });
   const dura=l=>l.some(x=>x.int==="alta"); let h="";
   for(let k=c.a;k<=c.b;k++){
@@ -1149,15 +1154,15 @@ function calFilas(){
     if(k>0&&!algo){ h+=`<div class="dia vacia"><div class="cu muted">Semana libre</div></div>`; continue; }
     dias.forEach((d,i)=>{
       if(k<0&&!d.acts.length&&!d.lista.length&&!d.au) return;
-      const par=emparejar(d.lista,d.acts), sueltas=d.acts.filter(a=>!par.includes(a)), avisos=[], misma=sel&&numSem(new Date(sel.f+"T00:00:00"))===k;
+      const par=emparejar(d.lista,d.acts), sueltas=d.acts.filter(a=>!par.includes(a)), avisos=[];
       if(d.f>=hoy&&i>0&&dura(d.lista)&&dura(dias[i-1].lista)) avisos.push("Dos días duros seguidos: el segundo se suaviza");
       if(d.f>=hoy&&d.lista.filter(x=>x.int==="alta").length>1) avisos.push("Dos sesiones duras el mismo día");
       const marca=a=>{ const x=a&&ANA[a.id]; return `<span class="ok-c" role="img" aria-label="Hecho${anaLista(x)?" y analizado":""}">${x&&x.estado==="pendiente"?"⏳":anaLista(x)?"🧠":""}<i><svg viewBox="0 0 16 16"><path d="M3 8.500l3.500 3.500L13 4.500"/></svg></i></span>`; };
       const datos=a=>[hm(a.duracion_s||0),a.distancia_m?(tipoAct(a)==="natacion"?Math.round(a.distancia_m)+" m":kmTxt(a.distancia_m/1000)+" km"):"",a.fc_media?Math.round(a.fc_media)+" ppm":""].filter(Boolean).join(" · ");
-      h+=`<div class="dia ${d.f===hoy?"today":""} ${misma&&sel.f!==d.f?"target":""}" data-dia="${d.f}"><div class="fe">${DIAS[i]}<b>${d.D.getDate()}</b></div><div class="cu">
+      h+=`<div class="dia ${d.f===hoy?"today":""} " data-dia="${d.f}"><div class="fe">${DIAS[i]}<b>${d.D.getDate()}</b></div><div class="cu">
         ${d.au?`<span class="ausb" style="margin:0">${AUS[d.au.tipo][0]} ${AUS[d.au.tipo][1]}</span>`:""}
-        ${d.lista.map((x,j)=>{ const a=par[j], ok=d.f<=hoy&&(a||hechaSes(d.f,x)); return `<div class="ses dep-${x.tipo} ${sel&&sel.f===d.f&&sel.j===j?"sel":""} ${d.f<hoy&&!ok?"libre":""}"><span class="ico">${x.ico}</span><div class="body"><b>${x.titulo}</b><div class="muted small">${a?datos(a):[x.momento==="mañana"?"Mañana":x.momento?"Tarde":"",x.dur?x.dur+"'":"",x.opcional?"opcional":"",d.f<hoy&&!ok?"no hecho":""].filter(Boolean).join(" · ")}</div></div>
-          ${modo&&!d.au&&k>=0?`<button class="btn ghost small" data-mv="${d.f}|${j}">${sel&&sel.f===d.f&&sel.j===j?"✕":"Mover"}</button>`:ok?marca(a):""}</div>`; }).join("")}
+        ${d.lista.map((x,j)=>{ const a=par[j], ok=d.f<=hoy&&(a||hechaSes(d.f,x)); return `<div class="ses dep-${x.tipo} ${d.f<hoy&&!ok?"libre":""}" ${k>=0&&!d.au&&!ok?`data-mv="${d.f}|${j}"`:""}><span class="ico">${x.ico}</span><div class="body"><b>${x.titulo}</b><div class="muted small">${a?datos(a):[x.momento==="mañana"?"Mañana":x.momento?"Tarde":"",x.dur?x.dur+"'":"",x.opcional?"opcional":"",d.f<hoy&&!ok?"no hecho":""].filter(Boolean).join(" · ")}</div></div>
+          ${ok?marca(a):""}</div>`; }).join("")}
         ${sueltas.map(a=>`<div class="ses dep-${tipoAct(a).split(" ")[0]}"><span class="ico">${ICO_ACT[tipoAct(a)]||"✅"}</span><div class="body"><b>${esc(a.nombre||a.tipo)}</b><div class="muted small">${datos(a)}</div></div>${marca(a)}</div>`).join("")}
         ${!d.lista.length&&!sueltas.length&&!d.au?`<span class="muted">Libre</span>`:""}
         ${d.mv?`<div class="muted small">🧘 ${d.mv}' de movilidad</div>`:""}
@@ -1166,21 +1171,63 @@ function calFilas(){
 }
 // Deja la caja donde estaba; la primera vez, en la semana actual
 function calColoca(){ const e=document.getElementById("cal"); if(!e) return; const c=calRango();
-  if(c.y==null){ const s=e.querySelector('[data-sem="0"]'); c.y=s?s.offsetTop-e.clientTop:0; } e.scrollTop=c.y; }
+  if(c.y==null){ const s=e.querySelector('[data-sem="0"]'), h=e.querySelector(".dia.today"); c.y=s?s.offsetTop-e.clientTop:0;
+    if(h) c.y=Math.max(c.y,h.offsetTop+h.offsetHeight-e.clientHeight+12); } e.scrollTop=c.y; }   // que hoy se vea siempre
 // Al acercarse a un extremo se añaden semanas sin que se mueva lo que estás viendo
-app.addEventListener("scroll",e=>{ const el=e.target; if(el.id!=="cal") return; const c=UI.cal; c.y=el.scrollTop;
+app.addEventListener("scroll",e=>{ const el=e.target; if(el.id!=="cal") return; const c=UI.cal; c.y=el.scrollTop; if(ARR) return;
   if(el.scrollTop<400&&c.a>calMin()){ const h=el.scrollHeight; c.a-=10; el.innerHTML=calFilas(); el.scrollTop=c.y+el.scrollHeight-h; c.y=el.scrollTop; }
   else if(el.scrollHeight-el.clientHeight-el.scrollTop<400&&c.b<calMax()){ c.b+=8; el.innerHTML=calFilas(); el.scrollTop=c.y; } },true);
+/* Mover un entreno: mantener pulsado y arrastrarlo a otro día de la misma semana. Un toque corto abre el día y deslizar sigue haciendo scroll. */
+var ARR=null;
+function moverSes(f,j,f2){
+  const O=new Date(f+"T00:00:00"), D=new Date(f2+"T00:00:00"), L=lunesDe(O), o=(O.getDay()+6)%7, k=(D.getDay()+6)%7;
+  if(o===k||iso(lunesDe(D))!==iso(L)) return;
+  const s=clone(semDe(L)), W=(s.dias||semBase(L).dias).map(x=>[...x]), ses=sesionesFecha(O)[j], p=ses?W[o].indexOf(ses.id):-1;
+  if(p<0){ toast("Este entreno no se puede mover"); return; }
+  const [id]=W[o].splice(p,1), m=x=>((objSes(s,x,L)||{}).momento)==="mañana", q=m(id)?W[k].findIndex(x=>!m(x)):-1;
+  if(q<0) W[k].push(id); else W[k].splice(q,0,id);   // lo de la mañana, antes que lo de la tarde
+  s.dias=W; EST.semanas[iso(L)]=s; persist("sem:"+iso(L)); toast(`Movido al ${D.toLocaleDateString("es-ES",{weekday:"long"})}`);
+}
+function arrEmpieza(el,x,y){
+  arrFin(false); const [f,j]=el.dataset.mv.split("|"); ARR={el,f,j:+j,x,y,x0:x,y0:y,on:false,a:null};
+  ARR.t=setTimeout(()=>{ if(!ARR||!el.isConnected) return arrFin(false);
+    const b=el.getBoundingClientRect(), g=el.cloneNode(true); g.removeAttribute("data-mv"); g.classList.add("fantasma"); g.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.width}px`; document.body.appendChild(g);
+    ARR.on=true; ARR.g=g; el.classList.add("cogido"); const S=iso(lunesDe(new Date(f+"T00:00:00"))), cal=document.getElementById("cal"); cal.classList.add("arrastrando");
+    cal.querySelectorAll("[data-dia]").forEach(d=>{ const q=d.dataset.dia; if(iso(lunesDe(new Date(q+"T00:00:00")))===S&&!ausenciaDe(q)) d.classList.add("cabe"); });
+    if(navigator.vibrate) navigator.vibrate(15); arrPinta(); arrSube(); },380);
+}
+function arrPinta(){ const A1=ARR; A1.g.style.transform=`translateY(${A1.y-A1.y0}px) scale(1.03)`;
+  const e=document.elementFromPoint(A1.x,A1.y), d=e&&e.closest("#cal [data-dia].cabe"), n=d&&d.dataset.dia!==A1.f?d:null;
+  if(n!==A1.a){ if(A1.a) A1.a.classList.remove("target"); if(n) n.classList.add("target"); A1.a=n; } }
+function arrSube(){ if(!ARR||!ARR.on) return; const c=document.getElementById("cal"); if(!c) return; const b=c.getBoundingClientRect(), y=ARR.y, ar=Math.max(b.top,0)+60, ab=Math.min(b.bottom,innerHeight-90)-50;   // cerca del borde, la caja avanza sola
+  const v=y<ar?-Math.min(9,(ar-y)/6):y>ab?Math.min(9,(y-ab)/6):0, S=c.querySelectorAll(".cabe"), hay=S.length&&(v<0?S[0].getBoundingClientRect().top<b.top+45:S[S.length-1].getBoundingClientRect().bottom>b.bottom-4);
+  if(v&&hay){ c.scrollTop+=v; arrPinta(); } requestAnimationFrame(arrSube); }
+function arrMueve(x,y,e){ if(!ARR) return; ARR.x=x; ARR.y=y;
+  if(!ARR.on){ if(Math.hypot(x-ARR.x0,y-ARR.y0)>9) arrFin(false); return; }
+  if(e.cancelable) e.preventDefault(); arrPinta(); }
+function arrFin(vale){ const a=ARR; if(!a) return false; clearTimeout(a.t); ARR=null; if(!a.on) return false;
+  a.g.remove(); a.el.classList.remove("cogido"); const c=document.getElementById("cal"); if(c){ c.classList.remove("arrastrando"); c.querySelectorAll(".cabe").forEach(d=>d.classList.remove("cabe","target")); }
+  if(vale&&a.a) moverSes(a.f,a.j,a.a.dataset.dia); else if(vale){ const e=document.elementFromPoint(a.x,a.y), d=e&&e.closest("#cal [data-dia]"); if(d&&d.dataset.dia!==a.f) toast(ausenciaDe(d.dataset.dia)?"Ese día estás fuera":"Solo dentro de la misma semana"); }
+  render(); return true; }
+app.addEventListener("touchstart",e=>{ const el=e.target.closest("#cal [data-mv]"); if(e.touches.length>1){ arrFin(false); return; } if(el) arrEmpieza(el,e.touches[0].clientX,e.touches[0].clientY); },{passive:true});
+app.addEventListener("touchmove",e=>arrMueve(e.touches[0].clientX,e.touches[0].clientY,e),{passive:false});
+app.addEventListener("touchend",e=>{ if(arrFin(true)&&e.cancelable) e.preventDefault(); },{passive:false});
+app.addEventListener("touchcancel",()=>arrFin(false));
+app.addEventListener("contextmenu",e=>{ if(e.target.closest("#cal [data-mv]")) e.preventDefault(); });
+// Con ratón, igual
+let arrClic=0;
+app.addEventListener("mousedown",e=>{ const el=e.button===0&&e.target.closest("#cal [data-mv]"); if(el&&!ARR) arrEmpieza(el,e.clientX,e.clientY); });
+document.addEventListener("mousemove",e=>arrMueve(e.clientX,e.clientY,e));
+document.addEventListener("mouseup",()=>{ if(arrFin(true)) arrClic=Date.now(); });
+app.addEventListener("click",e=>{ if(Date.now()-arrClic<300){ e.stopPropagation(); e.preventDefault(); arrClic=0; } },true);
 function vSemana(){
-  const sel=UI.mover, modo=UI.modoMover||!!sel, x0=sel&&sesionesFecha(new Date(sel.f+"T00:00:00"))[sel.j];
   const tocadas=Object.keys(EST.semanas).filter(s=>s>=SEMKEY&&EST.semanas[s].dias&&JSON.stringify(EST.semanas[s].dias)!==JSON.stringify(semBase(new Date(s+"T00:00:00")).dias)).sort();
   return `${header()}${vSemanaVa()}${vNota(true)}
-  <div class="gtit"><h2>Calendario</h2><span class="row" style="gap:6px"><button class="btn ghost small" data-calhoy="1">Hoy</button><button class="btn ghost small ${modo?"on":""}" data-modomover="1">${modo?"Listo":"Mover"}</button><button class="btn small ${UI.mas?"ghost on":"plano"}" data-mas="1" aria-expanded="${!!UI.mas}">${UI.mas?"Cerrar":"+ Viaje"}</button></span></div>
+  <div class="gtit"><h2>Calendario</h2><span class="row" style="gap:6px"><button class="btn small ${UI.mas?"ghost on":"plano"}" data-mas="1" aria-expanded="${!!UI.mas}">${UI.mas?"Cerrar":"+ Viaje"}</button></span></div>
   ${UI.mas?vAusencias():""}
-  ${modo?`<div class="howto">${sel?`Toca el día de esa misma semana donde quieres poner <b>${x0?x0.titulo:""}</b>.`:"Toca «Mover» en un entreno y luego el día donde lo quieres."}</div>`:""}
   <div class="card sem cal" id="cal">${calFilas()}</div>
-  <p class="muted small" style="margin:-4px 0 12px">Sube para ver lo hecho y baja para ver lo que viene. Toca un día para abrirlo.</p>
-  ${modo?tocadas.map(s=>`<button class="btn ghost" style="margin-bottom:12px" data-resetsem="${s}">Deshacer cambios de la semana del ${dm(new Date(s+"T00:00:00"))}</button>`).join(""):""}`;
+  <p class="muted small" style="margin:-4px 0 12px">Toca un día para abrirlo. Para mover un entreno, mantenlo pulsado y arrástralo a otro día de la misma semana.</p>
+  ${tocadas.map(s=>`<button class="btn ghost" style="margin-bottom:12px" data-resetsem="${s}">Deshacer cambios de la semana del ${dm(new Date(s+"T00:00:00"))}</button>`).join("")}`;
 }
 /* Un día cualquiera: lo que hiciste (y su análisis) y lo que estaba o está previsto */
 function pasosNado(s){ return s.nado.map(p=>`<div class="step"><div class="zbar" style="background:${ZCOL[p.lo?4:p.tipo==="t"?3:2]}"></div><div><b>${p.reps>1?p.reps+" × ":""}${p.m} m ${p.n.toLowerCase()}</b>${p.como?`<div class="muted small">${mayus(p.como)}</div>`:""}${p.des?`<div class="muted small">${p.des}" de descanso</div>`:""}</div>${p.lo?`<div class="w"><b>${ritmoTxt(p.lo)}-${ritmoTxt(p.hi)}</b><div class="muted small">/100 m</div></div>`:""}</div>`).join(""); }
@@ -1210,17 +1257,18 @@ function envioGarmin(f,boton,s){
   return `${boton?`<button class="btn ghost" style="margin-top:10px" data-garmin="1">⌚ Enviar a Garmin</button>`:""}<p class="muted small" style="margin:10px 0 0">${boton?"":"⌚ "}${txt}</p>`;
 }
 function vAusencias(){
-  const hoy=iso(HOYD), l=(A.ausencias||[]).map((x,k)=>({...x,k})).filter(x=>x.hasta>=hoy).sort((a,b)=>a.desde<b.desde?-1:1);
+  const hoy=iso(HOYD), F=UI.aus||(UI.aus={t:"gym",desde:hoy,hasta:hoy,nota:""}),   // lo escrito se conserva aunque la pantalla se repinte
+    l=(A.ausencias||[]).map((x,k)=>({...x,k})).filter(x=>x.hasta>=hoy).sort((a,b)=>a.desde<b.desde?-1:1);
   const fd=f=>new Date(f+"T00:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"});
   return `<div class="card"><h3>✈️ Viajes y vacaciones</h3>
-    <p class="muted small" style="margin:4px 0 8px">Marca los días que estás fuera: el plan se adapta${PROPIO()?"":", no se manda bici a Garmin esos días"} y la semana de descarga se mueve para coincidir.</p>
+    <p class="muted small" style="margin:4px 0 8px">Marca los días que estás fuera y el plan se adapta solo.</p>
     ${l.map(x=>`<div class="row between ausl"><span>${AUS[x.tipo][0]} <b>${AUS[x.tipo][1]}</b><br><span class="muted small">${fd(x.desde)}${x.hasta!==x.desde?" – "+fd(x.hasta):""}${x.nota?" · "+esc(x.nota):""}</span></span>
       <button class="btn ghost small" data-ausdel="${x.k}">🗑</button></div>`).join("")||`<p class="muted small" style="margin:0 0 8px">Nada marcado.</p>`}
     <div class="ausform">
-      <label class="f">Tipo</label><select id="aus-tipo">${Object.entries(AUS).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join("")}</select>
-      <div class="row" style="margin-top:8px"><div style="flex:1"><label class="f">Desde</label><input type="date" id="aus-desde" value="${hoy}"></div>
-        <div style="flex:1"><label class="f">Hasta</label><input type="date" id="aus-hasta" value="${hoy}"></div></div>
-      <label class="f" style="margin-top:8px">Nota (opcional)</label><input id="aus-nota" placeholder="p. ej. Cerler, hotel con gimnasio">
+      ${Object.entries(AUS_OP).map(([k,x])=>`<button class="ausop ${F.t===k?"on":""}" data-ausop="${k}" aria-pressed="${F.t===k}"><b>${AUS[k][0]} ${AUS[k][1]}</b><br><span class="muted small">${x}</span></button>`).join("")}
+      <div class="row" style="margin-top:8px"><div style="flex:1"><label class="f">Desde</label><input type="date" id="aus-desde" value="${F.desde}"></div>
+        <div style="flex:1"><label class="f">Hasta</label><input type="date" id="aus-hasta" value="${F.hasta}"></div></div>
+      <label class="f" style="margin-top:8px">Nota (opcional)</label><input id="aus-nota" value="${esc(F.nota)}" placeholder="p. ej. viaje con amigos">
       <button class="btn" style="margin-top:10px" data-ausadd="1">Guardar</button></div></div>`;
 }
 const guardarAusencias=(lista,texto)=>guardarCampo("ausencias",lista,texto);
@@ -1250,7 +1298,7 @@ function marcarMalo(q){
     const prev=l.find(x=>x.tipo==="enfermo" && x.hasta===ayer);
     if(prev) prev.hasta=hoy; else l.push({tipo:"enfermo", desde:hoy, hasta:hoy, nota:"Marcado desde Hoy (detector de síntomas)"});
     guardarAusencias(l, prev?`Enfermo: alargado hasta hoy ${hoy} (detector de síntomas + atleta)`:`Ausencia añadida: Enfermo desde hoy ${hoy} (lo indicó el detector de síntomas y el atleta lo confirmó)`);
-    toast("Hoy a recuperarte. Si mañana sigues malo, pulsa «Mañana sigo malo»"); return; }
+    toast("Hoy a recuperarte. Si mañana sigues malo, pulsa «Mañana sigo igual»"); return; }
   const k=l.findIndex(x=>x.tipo==="enfermo" && x.desde<=hoy && hoy<=x.hasta); if(k<0) return;
   const e=l[k];
   if(q==="sigo"){ if(e.hasta<man) e.hasta=man; guardarAusencias(l, `Enfermo: alargado hasta ${e.hasta} (el atleta sigue malo)`); toast("Apuntado: mañana también a recuperarte"); return; }
@@ -1675,7 +1723,7 @@ function datosResumen(P){
   return D; }
 function consejoResumen(D,sm){
   const {V,S,R,cv,tsb}=D, sue=D.sue[0]!=null?horas(Math.round(D.sue[0]*60)):null, corto=D.sue[0]!=null&&D.sue[0]<7;
-  if((ausenciaDe(iso(HOYD))||{}).tipo==="enfermo") return ["Primero, cúrate","Estás malo, y eso manda sobre todo lo demás.","Hoy no entrenes. Al volver, la app te sube la carga poco a poco: no hace falta recuperar lo perdido."];
+  if((ausenciaDe(iso(HOYD))||{}).tipo==="enfermo") return ["Ahora toca parar","Has marcado que estás enfermo o que no puedes entrenar, y eso manda sobre todo lo demás.","Hoy no entrenes. Al volver, la app te sube la carga poco a poco: no hace falta recuperar lo perdido."];
   if(sm.parar) return ["Primero, la rodilla","Has marcado la rodilla en 2/5 o más, y eso manda sobre todo lo demás.","Hoy no entrenes. Vuelve cuando esté en 1/5 o menos y, si no baja en unos días, que la vea un fisio."];
   if(sm.vuelta||(sm.sint&&sm.sint.nivel>=2)) return ["Primero, recupérate",sm.vuelta?"Estás volviendo después de estar malo.":"Tu cuerpo da señales claras de estar incubando algo.","Solo suave o descanso hasta que el sueño, la HRV y el pulso vuelvan a lo normal."];
   if(tsb!=null&&tsb<-30) return ["Llevas demasiada fatiga","Has metido más carga de la que estás asimilando.","Dos o tres días suaves o libres. Después vuelve a subir poco a poco."];
@@ -1846,12 +1894,12 @@ function vSemanaVa(){
     const libre=libres.filter(k=>!usados.has(k)), finde=libre.filter(k=>k>=5);
     const hueco=(x.id==="larga"&&finde.length?finde:libre).find(k=>!sesionesDia(k-1).some(y=>y.int==="alta")||x.int!=="alta");
     if(hueco!=null) usados.add(hueco);
-    rec.push(hueco!=null?`👉 Te falta <b>${x.titulo}</b> (${i===HOY?"era hoy":"era el "+diaLargo(i)}). Mejor hueco: <b>${diaLargo(hueco)}</b>${sesionesDia(hueco).length?` en lugar de ${sesionesDia(hueco).map(y=>y.titulo).join(" + ")}`:""}. Cámbiala en el calendario con «Mover».`
+    rec.push(hueco!=null?`👉 Te falta <b>${x.titulo}</b> (${i===HOY?"era hoy":"era el "+diaLargo(i)}). Mejor hueco: <b>${diaLargo(hueco)}</b>${sesionesDia(hueco).length?` en lugar de ${sesionesDia(hueco).map(y=>y.titulo).join(" + ")}`:""}. En el calendario, mantenla pulsada y arrástrala.`
       : `👉 <b>${x.titulo}</b> se ha quedado sin hacer y no hay hueco sin juntar dos días duros: mejor no recuperarla. Sigue con lo que queda.`);
   });
   if(!PROPIO() && P.carga){ const pc=Math.round(H.carga/P.carga*100);
     if(pc>110) rec.push(`⚠️ Ya llevas el ${pc} % de la carga de bici prevista: lo que queda de semana, suave.`); }
-  if(!rec.length) rec.push((ausenciaDe(iso(HOYD))||{}).tipo==="enfermo"?"Estás malo: descansa. Lo que te pierdas no se recupera.":libreSem?"Sin plan hasta el 11 de enero: entrena por tu cuenta.":prev&&hechas===prev?"💪 Semana al día: sigue así.":"Sin cambios que proponer: sigue con lo previsto.");
+  if(!rec.length) rec.push((ausenciaDe(iso(HOYD))||{}).tipo==="enfermo"?"Estos días no hay entreno. Lo que te pierdas no se recupera.":libreSem?"Sin plan hasta el 11 de enero: entrena por tu cuenta.":prev&&hechas===prev?"💪 Semana al día: sigue así.":"Sin cambios que proponer: sigue con lo previsto.");
   const barra=(n,v,p,col="")=>`<div style="margin-top:10px"><div class="row between"><b>${n}</b><span class="muted small">${v}</span></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,p)}%;${col}"></i></div></div>`;
   const tot=[0,1,2,3,4,5,6].reduce((s,i)=>s+sesionesDia(i).filter(x=>!x.opcional&&x.dur).length,0), k=PROPIO()?null:kmSemana(LUNES), T=k&&TOPE();
   return `<div class="card"><p class="concluye" style="margin:0"><b>${libreSem?"Semana libre":prev&&hechas===prev?"Vas al día":prev?`Llevas ${hechas} de ${prev} hasta hoy`:"Empieza la semana"}</b>${rec[0].replace(/^(👉|💪) /,"")}</p>
@@ -2282,7 +2330,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-mp]"); if
   if(b.dataset.mp==="s") movSaltar(); });
 
 document.getElementById("nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
-  UI.tab=b.dataset.tab; UI.mover=null; UI.modoMover=false; UI.act=null; UI.info=false; UI.dv=null; UI.deCal=false; UI.dia=HOY; UI.vol=null; if(UI.cal) UI.cal=null; render(); window.scrollTo(0,0); });
+  UI.tab=b.dataset.tab; UI.act=null; UI.info=false; UI.dv=null; UI.deCal=false; UI.dia=HOY; UI.vol=null; if(UI.cal) UI.cal=null; render(); window.scrollTo(0,0); });
 function sesionVista(){ const i=UI.dia; return ajustar(fuerzaDia(i)||sesionDe(i), semaforo(i), iso(fecha(i))); }
 
 app.addEventListener("click",async e=>{
@@ -2305,8 +2353,6 @@ app.addEventListener("click",async e=>{
     USER=data.user; PERFIL_OK=false; render(); return; }
   if(d.info){ UI.info=true; UI.yInfo=scrollY; render(); window.scrollTo(0,0); return; }
   if(d.volver) return atras();
-  if(d.calhoy){ UI.cal=null; render(); return; }
-  if(d.modomover){ UI.modoMover=!(UI.modoMover||UI.mover); UI.mover=null; render(); return; }
   if(d.mas){ UI.mas=!UI.mas; render(); return; }
   if(d.copiar){ const txt=d.copiar==="alta"?textoAlta():textoRevision(); copiar(txt, "txt-"+d.copiar); return; }
   if(d.pegar){ const msg=document.getElementById("pegar-msg"), txt=document.getElementById("pegar-plan").value;
@@ -2356,31 +2402,23 @@ app.addEventListener("click",async e=>{
   if(d.movchk){ const f=iso(HOYD), r=REG[f]||(REG[f]={fecha:f}); r.movilidad=r.movilidad||{}; const h=r.movilidad.hechos=r.movilidad.hechos||{};
     if(h[d.movchk]) delete h[d.movchk]; else h[d.movchk]=true; r.movilidad.v=minsMov(); r.movilidad.min=minMov(f); saveReg(f); render(); return; }
   if(d.intfecha){ const v=document.getElementById("int-fecha").value; if(v && A.intento && v!==A.intento.fecha) guardarIntento(v); return; }
-  if(d.ausadd){ const t=document.getElementById("aus-tipo").value, de=document.getElementById("aus-desde").value, ha=document.getElementById("aus-hasta").value||de;
+  if(d.ausop){ UI.aus.t=d.ausop; render(); return; }
+  if(d.ausadd){ const t=UI.aus.t, de=document.getElementById("aus-desde").value, ha=document.getElementById("aus-hasta").value||de;
     if(!de || ha<de){ toast("Revisa las fechas"); return; }
-    const nota=document.getElementById("aus-nota").value.trim();
-    guardarAusencias([...(A.ausencias||[]), {tipo:t, desde:de, hasta:ha, nota}], `Ausencia añadida: ${AUS[t][1]} ${delAl(de,ha)}${nota?" · "+nota:""}`); toast("Guardado: el plan se ha adaptado"); return; }
+    const nota=document.getElementById("aus-nota").value.trim(); UI.aus=null;
+    guardarAusencias([...(A.ausencias||[]).filter(x=>x.desde<de||x.hasta>ha), {tipo:t, desde:de, hasta:ha, nota}], `Ausencia añadida: ${AUS[t][1]} ${delAl(de,ha)}${nota?" · "+nota:""}`); toast("Guardado: el plan se ha adaptado"); return; }
   if(d.malo){ marcarMalo(d.malo); return; }
   if(d.nivel){ responderNivel(d.nivel); return; }
   if(d.ausdel!==undefined){ const l=[...(A.ausencias||[])], x=l.splice(+d.ausdel,1)[0]; guardarAusencias(l, `Ausencia quitada: ${AUS[x.tipo][1]} ${delAl(x.desde,x.hasta)}`); toast("Quitado"); return; }
   if(d.resetsem){ EST.semanas[d.resetsem]=semBase(new Date(d.resetsem+"T00:00:00")); persist("sem:"+d.resetsem); render(); toast("Cambios deshechos"); return; }
-  if(d.mv){ e.stopPropagation(); const [f,j]=d.mv.split("|");
-    UI.mover=(UI.mover&&UI.mover.f===f&&UI.mover.j===+j)?null:{f,j:+j}; render(); return; }
   if(d.dia!==undefined){
     const f=d.dia, D=new Date(f+"T00:00:00"), L=lunesDe(D), k=(D.getDay()+6)%7;
-    if(UI.mover){
-      const O=new Date(UI.mover.f+"T00:00:00"), o=(O.getDay()+6)%7;
-      if(iso(lunesDe(O))!==iso(L)){ toast("Solo se puede mover dentro de la misma semana"); return; }
-      if(o!==k){ const s=clone(semDe(L)), W=(s.dias||semBase(L).dias).map(x=>[...x]), ses=sesionesFecha(O)[UI.mover.j], p=ses?W[o].indexOf(ses.id):-1;
-        if(p<0){ toast("Este entreno no se puede mover"); UI.mover=null; render(); return; }
-        const [id]=W[o].splice(p,1); W[k].push(id); s.dias=W; EST.semanas[iso(L)]=s; persist("sem:"+iso(L)); toast(`Movido al ${D.toLocaleDateString("es-ES",{weekday:"long"})}`); }
-      UI.mover=null; render(); return; }
     UI.yDia=window.scrollY;
     if(iso(L)===SEMKEY&&k<=HOY){ UI.dia=k; UI.tab="hoy"; UI.deCal=true; } else UI.dv=f;   // hoy y los días ya pasados de esta semana se pueden rellenar
     render(); window.scrollTo(0,0); }
 });
 app.addEventListener("keydown",e=>{ if(e.key==="Enter" && (e.target.id==="lpass"||e.target.id==="lemail")) document.getElementById("entrar")?.click(); });
-app.addEventListener("input",e=>{ const el=e.target; if(el.id==="preg"){ UI.preg=el.value; return; } if(el.id==="pegar-plan"){ UI.pegado=el.value; return; } if(el.dataset.rg===undefined) return;
+app.addEventListener("input",e=>{ const el=e.target; if(/^aus-/.test(el.id)&&UI.aus){ const F=UI.aus, k=el.id.slice(4); F[k]=el.value; if(k==="desde"&&F.hasta<F.desde){ F.hasta=F.desde; document.getElementById("aus-hasta").value=F.hasta; } return; } if(el.id==="preg"){ UI.preg=el.value; return; } if(el.id==="pegar-plan"){ UI.pegado=el.value; return; } if(el.dataset.rg===undefined) return;
   const x=+el.value, w=el.closest(".barra"); w.classList.remove("vacia"); w.dataset.sin="1"; const b=w.querySelector(".barra-v"); if(el.dataset.rg==="sueno") b.textContent=hMin(x); else if(el.dataset.rg==="rodilla"){ b.textContent=DOLOR(x); b.dataset.niv=x>1?5:x>0?3:1; } else { b.textContent=x+" · "+NIVEL[x]; b.dataset.niv=x||1; } });
 function guardaBarra(el){ const r=tocar(UI.dia), k=el.dataset.rg; r.checkin={...(r.checkin||{}),[k]:k==="piernas"?6-(+el.value):k==="rodilla"?2*el.value:+el.value}; saveReg(r.fecha); render(); }
 // Tocar la barra sin moverla también cuenta (p. ej. 8 h de sueño, o 0 de dolor)
