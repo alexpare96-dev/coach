@@ -173,7 +173,7 @@ function ajustarCarrera(t, sem, f){
 /* ---- vistas ---- */
 function vCarrera(s,f,conBoton){
   return s.pasos.map(p=>`<div class="step"><div class="zbar" style="background:${ZCOL[p.z]}"></div>
-    <div><b>${p.reps>1?p.reps+" × ":""}${p.m?kmTxt(p.m/1000)+" km":durTxt(p.min)} ${p.n.toLowerCase()}</b><div class="muted small">~${ritmoTxt(p.seg)}/km${p.rec?` · ${durTxt(p.rec)} trotando entre series`:""}</div></div>
+    <div><b>${p.reps>1?p.reps+" × ":""}${p.m?kmTxt(p.m/1000)+" km":durTxt(p.min)} ${p.n.toLowerCase().replace(/\bz(?=\d)/g,"Z")}</b><div class="muted small">~${ritmoTxt(p.seg)}/km${p.rec?` · ${durTxt(p.rec)} trotando entre series`:""}</div></div>
     <div class="w"><b>${p.lo}-${p.hi}</b><div class="muted small">ppm</div></div></div>`).join("")
     + (conBoton?envioGarmin(f,true):"");
 }

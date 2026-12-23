@@ -44,22 +44,22 @@ const unir = l => l.length<2?l.join(""):l.slice(0,-1).join(", ")+" y "+l[l.lengt
 const mayus = t => t.charAt(0).toUpperCase()+t.slice(1);
 
 function vEstado(i, lista, sem, malo, acts){
-  const f=iso(fecha(i)), futuro=i>HOY, E=futuro?null:estadoDia(i), n=malo?2:sem.nivel, cambios=lista.flatMap(x=>x.cambios||[]), EN=E&&numEstado(E.N,sem,(REG[f]||{}).checkin||{},malo);
-  const tit=malo?"Hoy toca curarte":["Estás bien para entrenar","Entrena, pero afloja un poco","Hoy toca recuperar"][n];
+  const f=iso(fecha(i)), futuro=i>HOY, E=futuro?null:estadoDia(i), n=malo?2:sem.nivel, cambios=[...new Set(lista.flatMap(x=>x.cambios||[]))], ck=(REG[f]||{}).checkin||{}, pas=i<HOY, reto=f===((A.reto||{}).fecha), EN=E&&numEstado(E.N,sem,(REG[f]||{}).checkin||{},malo);
+  const tit=malo?(pas?"Tocaba curarse":"Hoy toca curarte"):reto&&!sem.parar?"¡Hoy es el día!":(pas?["Estabas bien para entrenar","Tocaba aflojar un poco","Tocaba recuperar"]:["Estás bien para entrenar","Entrena, pero afloja un poco","Hoy toca recuperar"])[n];
   const viejo=E&&!E.hoy, noche=viejo&&E.u?new Date(E.u.f+"T00:00:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}):"";
   const toca=lista.length?lista.map(x=>`<div class="toca dep-${x.tipo}"><span>${x.ico}</span><span class="tx"><b>${x.titulo}</b><span class="muted small">${[x.momento==="mañana"?"Mañana":x.momento?"Tarde":"",x.dur?x.dur+"'":"",x.opcional?"opcional":""].filter(Boolean).join(" · ")}</span></span>${hechaSes(f,x)?`<b class="hecho-ok">✓ Hecho</b>`:""}</div>`).join("")
     :`<div class="toca"><span>😴</span><span class="tx"><b>Día libre, no toca entreno</b><span class="muted small">${n===2?"Descansa o haz algo de movilidad":"Haz lo que quieras"}${diaLibre(fecha(i))?". Tu plan empieza el 11 de enero":""}.</span></span></div>`;
   const hechas=lista.length?[]:acts.filter(a=>a.duracion_s);
   // Una sola frase: si hay que aflojar, solo lo que manda; el resto, en «Por qué»
-  const mal=E?E.frase.filter(x=>x[1]):[], por=sem.motivos.filter(m=>!/^Sin HRV|^Según tu check-in/.test(m)&&(!/^HRV/.test(m)||/por debajo/.test(m))).map(m=>mayus(esc(m))).join("<br>");
-  const clave1=!E?"":malo?"Descansa: hoy no hay entreno.":sem.parar?"Rodilla por encima de 2: hoy no se entrena.":!n?(E.frase.length?mayus(unir(E.frase.slice(0,2).map(x=>x[0])))+".":"Rellena el check-in para afinar cómo estás.")
+  const mal=E?[...(n&&ck.piernas&&ck.piernas<=2?[["tienes las piernas cargadas",2]]:[]),...E.frase.filter(x=>x[1])]:[], por=sem.motivos.filter(m=>!/^Sin HRV|^Según tu check-in/.test(m)&&(!/^HRV/.test(m)||/por debajo/.test(m))).map(m=>mayus(esc(m))).join("<br>");
+  const clave1=!E?"":malo?"Descansa: hoy no hay entreno.":sem.parar?"Rodilla en 2/5 o más: hoy no se entrena.":!n?(E.frase.length?mayus(unir(E.frase.slice(0,2).map(x=>x[0])))+".":"Rellena el check-in para afinar cómo estás.")
     :sem.sint&&sem.sint.nivel===2?"Tus últimas noches se salen de lo normal: puedes estar incubando algo.":mal.length?mayus(unir(mal.map(x=>x[0])))+".":sem.motivos.length?mayus(esc(sem.motivos[sem.motivos.length-1]))+".":"";
   return `<div class="card estado ${futuro?"":["verde","ambar","rojo"][n]}">
-    ${futuro?"":`<div class="est-c">${anillo(EN&&EN.v,EN?nivEst(EN.v):n)}<div class="tx"><h3>${tit}</h3><p>${clave1}</p></div></div>
+    ${futuro?"":`<div class="est-c">${anillo(EN&&EN.v,EN&&EN.v!=null?Math.max(nivEst(EN.v),n):n)}<div class="tx"><h3>${tit}</h3><p>${clave1}</p></div></div>
     <div class="grid4 est-d">${E.T.map(([v,k,p,c,b])=>`<div class="stat ${c||""}"><span>${k}</span><b>${v}</b><u><i style="width:${b||0}%"></i></u><em class="${c}">${p||"sin dato"}</em></div>`).join("")}</div>
     <details class="explica" data-ab="por" style="margin-top:8px" ${UI.ab.por?"open":""}><summary>Ver por qué</summary>${n&&por?`<p class="small">${por}</p>`:""}<p class="small muted">${E.sco>0?`Sleep score de anoche: <b style="color:var(--text)">${Math.round(E.sco)}</b>. `:""}El Estado va de 0 a 100 y lo calcula la app: HRV (35 %), sueño (30 %), pulso (20 %) y frescura (15 %). Barra más llena, mejor.${EN&&EN.q.length?` Con esos datos salen <b style="color:var(--text)">${EN.base}</b>; hoy se restan ${EN.q.map(x=>`${x[0]} por ${x[1]}`).join(" y ")}.`:""} De 70 a 90 es una buena semana; de 50 a 69, regular; menos de 50, mal.</p></details>
-    ${viejo?`<p class="muted small" style="margin:8px 0 0">${E.u?`El reloj no ha enviado la última noche: sueño, HRV y pulso son del ${noche} y no cuentan para hoy.`:"Sin noches recientes en Garmin."} Duerme con el reloj y abre Garmin Connect por la mañana.</p>`:""}`}
-    <div class="tocan"><div class="muted small">${i===HOY?"Hoy te toca":"Te toca"}</div>${toca}
+    ${viejo?`<p class="muted small" style="margin:8px 0 0">${E.u?`El reloj no ha enviado la última noche: sueño, HRV y pulso son del ${noche} y no cuentan para hoy.`:"Sin noches recientes en Garmin."}${pas?"":" Duerme con el reloj y abre Garmin Connect por la mañana."}</p>`:""}`}
+    <div class="tocan"><div class="muted small">${i===HOY?"Hoy te toca":pas?"Te tocaba":"Te toca"}</div>${toca}
     ${hechas.length?`<div class="small" style="margin-top:6px;color:var(--green)">✓ Ya has hecho: ${hechas.map(a=>`${esc(a.nombre||a.tipo)} (${hm(a.duracion_s)})`).join(", ")}</div>`:""}
     ${cambios.length?`<div class="small muted" style="margin-top:6px">${cambios.map(x=>"↳ "+x).join("<br>")}</div>`:""}</div></div>`;
 }
