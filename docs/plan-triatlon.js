@@ -18,38 +18,47 @@ function carrera(id,titulo,obj,int,pasos,mas={}){ return {id, ico:"🏃", tipo:"
 function rodillo(id,titulo,sub,obj,int,pasos,mas={}){ return {id, ico:"🚴", tipo:"bici", momento:"tarde", fuenteW:"Kickr", titulo:"Rodillo: "+titulo, sub, obj, int, pasos, dur:durPasos(pasos), ...mas}; }
 const CAL = () => bp("Calentamiento progresivo",1,12,120,165,2), FIN = m => bp("Vuelta a la calma",1,m||8,100,130,1);
 
+/* ---- tiradas largas del domingo, en Z2 ----
+   LARGAS[bloque][semana] = km. Esas semanas el umbral y el brick a pie se acortan para no pasar del tope semanal. */
+const LARGAS={1:{1:12,2:14,3:16},2:{1:18},3:{1:16,3:18,5:16}};
+/* Tras un parón largo (v = semanas desde la vuelta, ver semanasDesdeParon): la primera es suave y, en Específico, las tiradas se cuentan desde el regreso. */
+const LARGAS_V={1:12,2:16,3:18};
+const kmLarga=(k,desc,sem,v)=>v===1?(k===3?12:0):desc?0:v&&k===3?LARGAS_V[v]||0:(LARGAS[k]||{})[sem]||0;
 /* ---- carrera de calidad: umbral como base, velocidad 1 de cada 4 semanas ---- */
-function serieCarrera(k,c,desc,sem){
+function serieCarrera(k,c,desc,sem,v){
   const wu=()=>cp("Calentamiento suave",1,10,125,148,2,325), cd=()=>cp("Vuelta a la calma",1,8,125,150,2,330);
   const U=(r,m,rec)=>carrera("r1",`Carrera: umbral ${r>1?r+" × ":""}${m}'`,"Umbral controlado, no velocidad: busca 170 ppm y no pases de 178. Si llegas al techo, baja el ritmo aunque te sientas bien.","alta",
     [wu(),cp("Umbral",r,m,168,176,4,252,rec),cd()]);
   if(k===4) return sem===1?U(3,8,2):sem===2?U(3,5,2):carrera("r1","Carrera: activación","Soltar piernas y llegar fresco. Nada más.","baja",[cp("Trote suave",1,20,125,145,2,330),cp("Ritmo de carrera",4,1,150,165,3,268,1)]);
   if(desc) return U(3,6,2);
   if(k===0) return carrera("r1","Trote por gusto","Moverte sin mirar el reloj.","baja",[cp("Suave",1,40,130,150,2,325)],{momento:null,opcional:true});
-  if(k===1) return sem===1?U(3,8,2):U(3,10,2);
+  const l=kmLarga(k,desc,sem,v); if(l>=18) return U(3,6,2);
+  if(k===1) return sem===2?U(3,10,2):U(3,8,2);
   if(k===2) return c===1?U(2,15,3):c===2?carrera("r1","Carrera: 6 × 1 km","El día de velocidad del ciclo: a 3:50-3:55, iguales de la primera a la última.","alta",
       [wu(),{...cp("Rápido",6,3.9,172,185,5,233,1.5),m:1000},cd()]):U(3,12,2);
-  return c===1?U(1,sem>4?40:35):U(2,15,3);
+  return l?U(3,8,2):sem===2||v?U(1,35):sem>=6?U(1,40):U(2,15,3);
 }
 /* ---- brick del sábado y tirada del domingo ---- */
 function pasosBrick(km,k){ const ini=Math.min(3,km/2), fin=km-ini;
   return k<=1 ? [kmP("Suave, soltando piernas",km,135,150,2,312)]
     : [kmP("Suave: frena aunque vayas sobrado",ini,135,150,2,306), kmP("Ritmo de carrera",fin,148,162,3,k>=3?268:277)]; }
-function brickCarrera(k,c,desc,sem){
-  const km = k===4?[5,3,0][Math.min(sem,3)-1] : k===0?0 : k===1?(desc?4:sem===1?5:6) : k===2?(desc?5:c===1?7:8) : (desc?6:[8,9,10][Math.min(c,3)-1]||8);
-  if(!km) return null;
+function brickCarrera(k,c,desc,sem,v){
+  const l=kmLarga(k,desc,sem,v);
+  const km = v===1?4 : k===4?[5,3,0][Math.min(sem,3)-1] : k===0?0 : desc?[4,5,6][k-1] : l>=18?3 : l>=14?4 : k===1?5 : k===2?(c===1?7:8) : 10;
+  if(!km) return null; if(v===1) k=1;
   return carrera("brk",`Brick: ${km} km a pie`, k<=1?"Acostumbrar las piernas a correr después de la bici. Suave: el esfuerzo del fin de semana es la suma."
     :"Ritmo de Mallorca con piernas cansadas. Los 3 primeros km, frena: ahí se decide la carrera.", k<=1?"baja":"media", pasosBrick(km,k), {momento:"mañana", km, k});
 }
-function tirada(k,c,desc,sem){
+function tirada(k,c,desc,sem,v){
   if(k===4) return null;
-  const km = k===0?10 : k===1?(desc?8:[10,11,12][Math.min(sem,3)-1]) : k===2?(desc?8:[10,11,12][Math.min(c,3)-1]||10) : 8;
-  return carrera("lr",`Tirada suave: ${km} km`,"Volumen fácil: conversación cómoda y menos de 150 ppm de principio a fin. Aquí no hay final rápido.","baja",
-    [kmP("Z2 cómoda",km,135,150,2,325)], {momento:"mañana", km, opcional:k===0||k>=3, nota:k>=3?"Desde marzo, el domingo es descanso salvo que te apetezca y la rodilla esté a 0.":""});
+  const l=kmLarga(k,desc,sem,v), km = k===0?10 : l||(desc?8:k===1?10:k===2?(sem===2?11:9):sem>=6?7:8);
+  return carrera("lr",l>=14?`Tirada larga: ${km} km`:`Tirada suave: ${km} km`,l>=14?"Aguantar mucho rato corriendo, que es lo que te pedirá Mallorca. Z2 de principio a fin, sin final rápido.":"Volumen fácil: conversación cómoda y menos de 150 ppm de principio a fin. Aquí no hay final rápido.","baja",
+    [kmP("Z2 cómoda",km,135,150,2,325)], {momento:"mañana", km, opcional:k===0||(k>=3&&!l),
+      nota:l>=14?"Lleva agua y un gel cada 30-40'. Por la rodilla: terreno llano y, si molesta, paras y vuelves andando.":k>=3&&!l?"Este domingo es descanso salvo que te apetezca y la rodilla esté a 0.":""});
 }
-function salida(k,c,desc,sem){
+function salida(k,c,desc,sem,v){
   if(k===0) return {id:"larga", ico:"🚴", tipo:"bici", fuenteW:"SRAM", momento:null, opcional:true, titulo:"Bici si te apetece", sub:"Suave, sin objetivo", dur:90, int:"baja", obj:"Disfrutar de la salida.", pasos:[bp("Rodaje suave",1,90,130,170,2)]};
-  const Z=(n,m)=>bp(n,1,m,140,175,2), min = k===4?[120,75,0][Math.min(sem,3)-1] : k<=1?(desc?105:sem===1?90:sem===2?135:150) : k===2?(desc?120:[150,165,180][Math.min(c,3)-1]||150) : (desc?120:[180,195,210][Math.min(c,3)-1]||180);
+  const Z=(n,m)=>bp(n,1,m,140,175,2), min = k===4?[120,75,0][Math.min(sem,3)-1] : k<=1?(desc?105:sem===1?90:sem===2?135:150) : k===2?(desc?120:[150,165,180][Math.min(c,3)-1]||150) : (desc?120:v===2?165:v?195:sem===2?210:sem>=6?195:180);
   if(!min) return null;
   const bl = k===2&&!desc?[3,15,175,190] : k===3&&!desc?[4,15,180,195] : k===4&&sem===1?[2,15,175,185] : null;
   let pasos;
@@ -127,9 +136,10 @@ function gimnasio(id,k,sem){
 /* ---- todas las sesiones de una semana ---- */
 const _tri={};
 function sesTri(L){
-  const b=bloqueDe(L), k=Math.min(b.k,4), c=b.ciclo||1, d=b.descarga&&k!==4&&k!==0, s=b.sem, key=[k,c,d,s].join();
-  if(!_tri[key]){ const o={fa:gimnasio("fa",k,s), fb:gimnasio("fb",k,s), fc:gimnasio("fc",k,s), na:agua("na",k,c,d,s), nb:agua("nb",k,c,d,s),
-      r1:serieCarrera(k,c,d,s), s1:vo2(k,c,d,s), s2:sweet(k,c,d,s), larga:salida(k,c,d,s), brk:brickCarrera(k,c,d,s), lr:tirada(k,c,d,s)};
+  const b=bloqueDe(L), k=Math.min(b.k,4), c=b.ciclo||1, d=b.descarga&&k!==4&&k!==0, s=b.sem, v=b.vuelta||0, x=d||v===1, w=v&&k===3?Math.max(1,s-1):s, key=[k,c,d,s,v].join();   // v: vuelta de un parón; la natación retrocede una semana
+  if(!_tri[key]){ const o={fa:gimnasio("fa",k,s), fb:gimnasio("fb",k,s), fc:gimnasio("fc",k,s), na:agua("na",k,c,x,w), nb:agua("nb",k,c,x,w),
+      r1:serieCarrera(k,c,x,s,v), s1:vo2(k,c,x,s), s2:sweet(k,c,x,s), larga:salida(k,c,x,s,v), brk:brickCarrera(k,c,x,s,v), lr:tirada(k,c,x,s,v)};
+    if(v===1) Object.values(o).forEach(q=>{ if(q&&(q.tipo==="carrera"||q.tipo==="bici")) q.nota="Primera semana de vuelta: manda el pulso, no el ritmo ni los vatios."+(q.nota?" "+q.nota:""); });
     Object.keys(o).forEach(x=>{ if(!o[x]) delete o[x]; }); _tri[key]=o; }
   return _tri[key];
 }
@@ -158,6 +168,9 @@ function limitarCarrera(t, f){
   t.cambios.push(`${km} → ${n} km para no pasar de ${TOPE()} km de carrera esta semana`); return t;
 }
 function ajustarCarrera(t, sem, f){
+  if(t.id==="lr"&&t.km>12&&f>=iso(HOYD)&&f<iso(masDias(LUNES,7))){   // si hace semanas que no corres largo, no se salta de golpe
+    const max=Math.max(0,...actsEntre(masDias(HOYD,-42),HOYD).filter(esCorrer).map(a=>(a.distancia_m||0)/1000)), n=Math.max(12,Math.floor(max)+4);
+    if(n<t.km){ t.cambios.push(`${t.km} → ${n} km: tu carrera más larga de las últimas 6 semanas es de ${kmTxt(max)} km`); t.pasos=[kmP("Z2 cómoda",n,135,150,2,325)]; t.titulo=t.titulo.replace(/\d+ km/,`${n} km`); t.km=n; t.dur=durPasos(t.pasos); t.sub=`${n} km`; } }
   if(sem.nivel===2 || (sem.vuelta && t.int==="alta")){
     t.pasos=[cp("Trote muy suave o caminar",1,t.id==="lr"?35:20,120,142,1,345)]; t.dur=durPasos(t.pasos); t.km=null; t.titulo="Trote muy suave"; t.sub="En lugar de la sesión prevista"; t.int="baja";
     t.obj="Recuperar. Si no te apetece, descansa sin culpa."; t.cambios.push("Hoy solo trote suave: el cuerpo necesita recuperar");

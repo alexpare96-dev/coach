@@ -163,6 +163,7 @@ nav button.on{color:var(--accent2)}
 .pila i{display:block;width:100%}
 .pila.fut{opacity:.28}
 .chart span.hoyc{color:var(--accent2);font-weight:700}
+.aj{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(148,163,184,.14)}.aj>div{flex:1;min-width:0}.aj-d{font-size:12px;font-weight:700;padding:4px 9px;border-radius:9px;background:rgba(148,163,184,.14);color:#CBD5E1}.aj-d.d1{background:rgba(52,211,153,.15);color:#34D399}.aj-d.d-1{background:rgba(252,165,165,.15);color:#FCA5A5}
 .explica{margin-top:10px;font-size:13.5px}
 .info details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
 .info summary{font-weight:700;cursor:pointer;list-style:none} .info summary::-webkit-details-marker{display:none}
@@ -256,7 +257,8 @@ nav button.on{color:var(--accent2)}
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <!-- al cambiar estos dos archivos, sube el número: así el móvil no usa una copia vieja -->
-<script src="plan-triatlon.js?v=13"></script>
+<script src="plan-triatlon.js?v=14"></script>
+<script src="ajuste.js?v=1"></script>
 <script src="mov3d.js?v=3"></script>
 <script src="posturas3d.js?v=3"></script>
 <script src="analisis.js?v=6"></script>
@@ -279,7 +281,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const masDias = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
 const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h?`${h} h ${String(m).padStart(2,"0")}'`:`${m}'`; };
 
-const VERSION="19";   // la misma que en version.json
+const VERSION="20";   // la misma que en version.json
 
 /* ---------- calendario ---------- */
 const HOYD = new Date(); HOYD.setHours(0,0,0,0);
@@ -315,7 +317,12 @@ function bloqueDe(Lu){
     res={descarga:desc, ciclo:desc?0:c, ausente:aus};
   }
   if(!PROPIO() && b===0) res={...res, descarga:false, ciclo:1};   // vacaciones: sin ciclos
-  return {k:b, nombre:B[b][0], sem, ...res};
+  return {k:b, nombre:B[b][0], sem, ...res, vuelta:PROPIO()||b<1||b>3||res.ausente?0:semanasDesdeParon(Lu)};
+}
+// Tras dos semanas seguidas fuera sin entrenar: 1 = primera semana de vuelta (suave), 2 = la siguiente… 0 = no hubo parón
+function semanasDesdeParon(Lu){
+  for(let j=1;j<=6;j++){ const W=masDias(Lu,-7*j); if(semanaFuera(W)) return [0,1,2,3,4,5,6,7,8,9,10,11,12,13].filter(d=>["vacas","nada","enfermo"].includes((ausenciaDe(iso(masDias(W,d-7)))||{}).tipo)).length>=10?j:0; }
+  return 0;
 }
 /* ---------- viajes, vacaciones y días fuera (perfil.ausencias) ---------- */
 const AUS={ sinbici:["🏝","Sin bici · gimnasio completo"], gym:["🧳","Viaje con gimnasio"], nada:["🏨","Viaje sin gimnasio"], vacas:["🏖","Vacaciones / descanso"], esqui:["⛷","Esquí"], enfermo:["🤒","Enfermo"] };
@@ -436,7 +443,7 @@ function objSes(sm,id,L){ if(PROPIO()){ const v=variante(id,L); return SES[v]?{.
 function sesionesFecha(d){ if(PROPIO() && A.plan.inicio && iso(d)<A.plan.inicio) return [];
   const R=A.reto&&A.reto.fecha; if(!PROPIO() && R && iso(d)>=R) return iso(d)===R ? [diaCarrera()] : [];
   const L=lunesDe(d), i=Math.round((d-L)/864e5), sm=semDe(L);
-  return adaptarAus(conIntento((diasDe(sm)[i]||[]).map(id=>objSes(sm,id,L)).filter(Boolean), iso(d)), ausenciaDe(iso(d))); }
+  return adaptarAus(conIntento((diasDe(sm)[i]||[]).map(id=>conNivel(objSes(sm,id,L),iso(d))).filter(Boolean), iso(d)), ausenciaDe(iso(d))); }
 // El día del intento de máximo, la sesión 🎯 sustituye a la fuerza de ese día (la bici opcional se queda)
 function conIntento(lista, f){
   const I=A.intento; if(!I || I.fecha!==f || !SES.test) return lista;
@@ -894,7 +901,7 @@ function header(){
   const otro=(UI.dv||UI.deCal||(UI.tab==="hoy"&&UI.dia!==HOY))&&!UI.info, D=UI.dv?new Date(UI.dv+"T00:00:00"):fecha(UI.dia);
   const tit=UI.info?"Información":otro?mayus(D.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"short"})):{hoy:`Hola${A.nombre?", "+esc(A.nombre):""}`,semana:"Entrenos",movilidad:"Movilidad",progreso:"Progreso"}[UI.tab];
   const sub=antes?`Tu plan empieza el ${new Date(A.plan.inicio+"T00:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long"})}`
-    :iso(LS)<A.bloques[0][1]?"Antes del plan":iso(UI.dv&&!UI.info?D:HOYD)>reto?"Plan terminado":`${esc(b.nombre)} · semana ${b.sem}${b.ausente?(enfermoSemana(LS)?" · enfermo":" · fuera"):b.descarga?" · descarga":""}`;
+    :iso(LS)<A.bloques[0][1]?"Antes del plan":iso(UI.dv&&!UI.info?D:HOYD)>reto?"Plan terminado":`${esc(b.nombre)} · semana ${b.sem}${b.ausente?(enfermoSemana(LS)?" · enfermo":" · fuera"):b.descarga?" · descarga":b.vuelta===1?" · vuelta suave":""}`;
   return `<div class="cab"><div style="min-width:0"><h1>${tit}</h1><div class="cab-sub">${sub}${dias===0?` · <b style="color:var(--accent2)">¡Hoy es el día!</b>`:dias!=null?` · <b style="color:var(--accent2)">${dias} ${dias===1?"día":"días"}</b> para ${esc(proximo.corto||proximo.nombre||"tu reto")}`:""} · <span id="sync" class="sync ${sync.cls}">${sync.txt}</span></div></div>
     ${UI.info||otro?`<button class="btn ghost small" data-volver="1">${UI.info?"Cerrar":UI.dv||UI.deCal?"← Calendario":"Volver a hoy"}</button>`:`<button class="ibtn" data-info="1" aria-label="Información y ajustes"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 22h5v14M19 36h12"/><circle cx="24" cy="12" r="1.8" fill="currentColor"/></svg></button>`}</div>`;
 }
@@ -1025,6 +1032,7 @@ function vHoy(){
   return `${header()}
   ${vEstado(i,lista,sem,malo,actDia(f))}
   ${vCheckin(i,f,c)}
+  ${i===HOY?vAjuste():""}
   ${i===HOY?vParte():""}
   ${ausenciaDe(f)?`<div class="card aus">${AUS[ausenciaDe(f).tipo][0]} <b>${AUS[ausenciaDe(f).tipo][1]}</b>${ausenciaDe(f).nota?" · "+esc(ausenciaDe(f).nota):""}<div class="muted small">${ausenciaDe(f).tipo==="sinbici"?"Fuerza normal y la bici pasa a máquina con el mismo objetivo. El surf y las caminatas suman como fondo suave: si un día haces 2 h de surf, sáltate la Z2 opcional. ":"Hoy el plan está adaptado. "}Cámbialo en Entrenos, con el botón «+ Viaje».</div>
     ${i===HOY&&ausenciaDe(f).tipo==="enfermo"?`<div class="row" style="gap:8px;margin-top:10px"><button class="btn small" data-malo="sigo">🤒 Mañana sigo malo</button><button class="btn ghost small" data-malo="bien">💪 Ya estoy bien</button></div>
@@ -1137,7 +1145,7 @@ function calFilas(){
     if(k<0&&!algo) continue;
     const hechoS=dias.reduce((s,d)=>s+d.acts.reduce((q,a)=>q+(a.duracion_s||0),0),0), prev=dias.reduce((s,d)=>s+d.lista.filter(x=>!x.opcional).reduce((q,x)=>q+(x.dur||0),0),0);
     const tot=k>0?(prev?horas(prev):""):k<0?(hechoS?hm(hechoS):""):hechoS?hm(hechoS)+(prev?` de ${horas(prev)}`:""):prev?horas(prev):"";
-    h+=`<div class="calS" data-sem="${k}"><span><b>${k===0?"Esta semana":`${dm(L)} – ${dm(masDias(L,6))}`}</b>${k>=0&&algo&&bl.k>0?` · ${esc(bl.nombre)} ${bl.sem}${bl.descarga?" · descarga":""}`:""}</span><span>${tot}</span></div>`;
+    h+=`<div class="calS" data-sem="${k}"><span><b>${k===0?"Esta semana":`${dm(L)} – ${dm(masDias(L,6))}`}</b>${k>=0&&algo&&bl.k>0?` · ${esc(bl.nombre)} ${bl.sem}${bl.descarga?" · descarga":bl.vuelta===1?" · vuelta suave":""}`:""}</span><span>${tot}</span></div>`;
     if(k>0&&!algo){ h+=`<div class="dia vacia"><div class="cu muted">Semana libre</div></div>`; continue; }
     dias.forEach((d,i)=>{
       if(k<0&&!d.acts.length&&!d.lista.length&&!d.au) return;
@@ -1215,18 +1223,19 @@ function vAusencias(){
       <label class="f" style="margin-top:8px">Nota (opcional)</label><input id="aus-nota" placeholder="p. ej. Cerler, hotel con gimnasio">
       <button class="btn" style="margin-top:10px" data-ausadd="1">Guardar</button></div></div>`;
 }
-async function guardarAusencias(lista, texto){
-  A.ausencias=lista; cacheSave(); construirSesiones(); render(); programarPlan();
+const guardarAusencias=(lista,texto)=>guardarCampo("ausencias",lista,texto);
+async function guardarCampo(campo, lista, texto){   // ausencias o nivel, con su línea en la bitácora
+  A[campo]=lista; cacheSave(); construirSesiones(); render(); programarPlan();
   if(!USER) return;
   setSync("Guardando…","");
   for(let k=0;k<4;k++){
     const {data,error}=await sb.from("atletas").select("perfil").maybeSingle();
     if(!error){ const pf=data&&data.perfil||{}, bit=[...(pf.bitacora||[]), {fecha:new Date().toISOString().slice(0,16)+"Z", origen:"web", texto}].slice(-150);
-      const r=await sb.from("atletas").update({perfil:{...pf, ausencias:lista, bitacora:bit}}).eq("user_id",USER.id);
+      const r=await sb.from("atletas").update({perfil:{...pf, [campo]:lista, bitacora:bit}}).eq("user_id",USER.id);
       if(!r.error){ A.bitacora=bit; cacheSave(); setSync("☁️ Guardado","ok"); return; } }
     await espera(1000*(k+1));
   }
-  setSync("⚠️ No se pudo guardar el viaje: inténtalo de nuevo","err");
+  setSync("⚠️ No se pudo guardar: inténtalo de nuevo","err");
 }
 // Botones de enfermedad en Hoy: «Sí, estoy malo» (empieza hoy o alarga la de ayer), «Mañana sigo malo», «Ya estoy bien»
 function vueltaTexto(e){
@@ -1280,6 +1289,7 @@ function vVolumen(V){
 }
 function tipoSemana(){ const b=bloque();
   if(b.descarga) return "Semana de descarga: menos volumen para asimilar.";
+  if(b.vuelta===1) return "Semana de vuelta: todo suave y corto. La forma vuelve en pocos días.";
   if(PROPIO()) return "";
   return {0:"Vacaciones: sin plan. Entrena por tu cuenta; empezamos el 11 de enero.",1:"Base: volver con calma, técnica en el agua y brick suave.",2:"Construcción: umbral más largo y brick a ritmo.",3:"Específico: Mallorca. Bici larga con bloques, brick a ritmo y mar.",4:"Afinado: menos volumen, llegar fresco."}[b.k]||""; }
 function mesociclo(){
@@ -1992,9 +2002,10 @@ function vInfo(){
     <table class="tz">${ZF.map(([z,n,c,lo,hi])=>`<tr><td><i style="background:${c}"></i><b>${z} ${n}</b></td><td>${lo==null?"< "+hi:hi==null?"> "+(lo-1):lo+"–"+hi} ppm</td></tr>`).join("")}</table>
     <p class="muted small">El pulso va con retraso y sube con calor, cansancio o café: en bici manda la potencia; el pulso sirve para confirmar. Corriendo, manda el pulso.</p></details>
   <h2>Tu plan</h2>
+  ${vNivelInfo()}
   ${vBitacora()}
   <details><summary>🏊🚴🏃 Qué trabajamos</summary><ul>
-      <li><b>Carrera</b>: una sesión de umbral a ~170 ppm (techo 178), velocidad 1 de cada 4 semanas, y kilómetros suaves en el brick y el domingo. Nunca más de ${TOPE()} km por semana.</li>
+      <li><b>Carrera</b>: una sesión de umbral a ~170 ppm (techo 178), velocidad 1 de cada 4 semanas, kilómetros en el brick y tirada larga en Z2 el domingo (de 14 a 18 km, varios domingos antes de Mallorca). Nunca más de ${TOPE()} km por semana.</li>
       <li><b>Bici</b>: VO2 y sweet spot en rodillo (vatios del Kickr) y salida larga el sábado (vatios del SRAM, que marca unos 18 W más).</li>
       <li><b>Natación</b>: un día de técnica y otro de nadar seguido, hasta 1.900 m.</li>
       <li><b>Gimnasio</b>: push + pierna el lunes y pull + hombro + pierna el miércoles (sin nada por la tarde). La pierna, ligera y de una en una. El jueves, yoga si te apetece.</li>
@@ -2350,6 +2361,7 @@ app.addEventListener("click",async e=>{
     const nota=document.getElementById("aus-nota").value.trim();
     guardarAusencias([...(A.ausencias||[]), {tipo:t, desde:de, hasta:ha, nota}], `Ausencia añadida: ${AUS[t][1]} ${delAl(de,ha)}${nota?" · "+nota:""}`); toast("Guardado: el plan se ha adaptado"); return; }
   if(d.malo){ marcarMalo(d.malo); return; }
+  if(d.nivel){ responderNivel(d.nivel); return; }
   if(d.ausdel!==undefined){ const l=[...(A.ausencias||[])], x=l.splice(+d.ausdel,1)[0]; guardarAusencias(l, `Ausencia quitada: ${AUS[x.tipo][1]} ${delAl(x.desde,x.hasta)}`); toast("Quitado"); return; }
   if(d.resetsem){ EST.semanas[d.resetsem]=semBase(new Date(d.resetsem+"T00:00:00")); persist("sem:"+d.resetsem); render(); toast("Cambios deshechos"); return; }
   if(d.mv){ e.stopPropagation(); const [f,j]=d.mv.split("|");
