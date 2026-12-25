@@ -11,6 +11,7 @@ async function cargarDet(a){
   if(cargarDet.en===a.id) return; cargarDet.en=a.id;
   const {data,error}=await sb.from("entrenos_detalle").select("datos").eq("act_id",a.id).maybeSingle();
   cargarDet.en=null; const d=(!error&&data&&data.datos)||null; if(d) DET[a.id]=d;   // si aún no está, se vuelve a mirar al abrirlo
+  if(tipoAct(a)==="fuerza"&&!gymLog(fechaAct(a))){ if(!d) DET[a.id]=null; pintar(); if(!d) delete DET[a.id]; return; }
   const el=document.getElementById("det-full"); if(el&&el.dataset.id===String(a.id)) el.innerHTML=d?htmlCompleto(a,d):sinCompleto(a);
 }
 /* ---- gráficas apiladas con el mismo tiempo; al tocar se lee el valor de todas ---- */

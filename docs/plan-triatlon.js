@@ -114,7 +114,7 @@ function agua(id,k,c,desc,sem){
    Lunes push + pierna · miércoles pull + hombro + pierna (sin cardio) · jueves yoga opcional.
    pir: pirámide 12/10/8/6 subiendo peso; kg = el de la última serie. main: el sistema propone subir o bajar según la carita.
    Pesos de partida: perfil.pesosIni {ejercicio: kg}, nunca aquí. */
-const PIR=[.7,.8,.9,1], repsPir=e=>String(e.r).split("/").slice(0,e.s);
+const PIR=[.7,.8,.9,1], repsPir=e=>String(e.r).split("/").slice(-e.s);
 const ej=(n,q,s,r,d,nota,mas={})=>({n,q,s,r,kg:(A.pesosIni||{})[n]??null,d,nota,pideKg:true,sinAprox:true,...mas});
 const pir=(n,q,d,nota,mas={})=>ej(n,q,4,"12/10/8/6",d,nota,{pir:true,...mas}), SK={pideKg:false};
 function escalera(e,W){ if(!e.pir) return ""; const R=repsPir(e);
@@ -124,14 +124,18 @@ function gimnasio(id,k,sem){
   const b={id, ico:"🏋️", tipo:"fuerza", momento:k===0?null:"mañana", opcional:k===0, int:"media"}, M={main:true};
   const PIERNA="Empieza por la pierna débil. La otra copia su peso y sus repeticiones, aunque le sobre.";
   if(id==="fc") return {id, ico:"🧘", tipo:"yoga", momento:b.momento, opcional:true, int:"baja", titulo:"Yoga o libre", sub:"Solo si te apetece", dur:45, obj:"Soltar cadera, lumbar y espalda. Por la tarde hay series de bici.", texto:"Clase de yoga, la rutina de movilidad de 15' o descanso."};
-  if(id==="fb") return {...b, titulo:"Gimnasio: push + pierna", sub:"Pecho, tríceps y pierna ligera", dur:60, obj:"Pecho y tríceps subiendo peso en cada serie. Pierna suave, sin apretar: mañana hay series de carrera.",
-    calentamiento:["Movilidad de hombro · 3'","Press con barra vacía · 15"],
-    ej:[pir("Press de banca","max","2'","Kilos con la barra incluida.",M), pir("Press inclinado con mancuernas","max","2'","Kilos de cada mancuerna.",M), pir("Aperturas en polea","hip","1'","Pecho abierto, sin tirar del hombro."), pir("Tríceps en polea","hip","1'","Codos quietos."),
-      ej("Prensa a una pierna","ten",3,"12/pierna","1'",PIERNA), ej("Extensión de cuádriceps a una pierna","ten",3,"12/pierna","1'","Baja en 3\". Solo en el recorrido sin dolor de rodilla.")]};
-  return {...b, titulo:"Gimnasio: pull + hombro + pierna", sub:"Espalda, bíceps, hombro y pierna ligera", dur:65, obj:"Espalda y hombro para nadar y aguantar acoplado, y otra dosis de pierna para igualar la derecha. Nada al fallo.",
+  const B=sem%2===0;   // una semana unos accesorios y la siguiente otros: así entran todos sus ejercicios sin alargar el día
+  const p3=(n,r,q,d,nota,mas={})=>ej(n,q,3,r,d,nota,{pir:true,...mas});
+  if(id==="fb") return {...b, gy:true, titulo:"Gimnasio: pecho, tríceps y pierna", sub:"Pecho y tríceps fuertes, pierna ligera", dur:65, obj:"Pecho y tríceps subiendo peso en cada serie. Pierna suave: mañana hay series de carrera.",
+    calentamiento:["Movilidad de hombro · 3'","Press con la barra vacía · 15 repeticiones"],
+    ej:[pir("Press de banca","max","2'","",M), p3("Press inclinado con mancuernas","12/10/8","max","2'","",M), B?ej("Press en máquina","hip",3,"10","1'30",""):ej("Aperturas en polea","hip",3,"12","1'","Pecho abierto, sin tirar del hombro."),
+      ej(B?"Tríceps a una mano":"Tríceps con cuerda","hip",3,"12","1'","Codo quieto."), ej("Fondos","hip",3,"10","1'30","Si molesta el hombro, baja menos."),
+      ej("Prensa a una pierna","ten",3,"12","1'","Por pierna. "+PIERNA), ej("Extensión de cuádriceps a una pierna","ten",3,"12","1'","Por pierna. Baja en 3\", solo donde no duela la rodilla.")]};
+  return {...b, gy:true, titulo:"Gimnasio: espalda, bíceps, hombro y pierna", sub:"Tirón y hombro fuertes, pierna ligera", dur:70, obj:"Espalda y hombro para nadar y aguantar en el acople, y otra dosis de pierna para igualar la derecha. Nada al fallo.",
     calentamiento:["Movilidad de hombro y espalda alta · 3'"],
-    ej:[ej("Dominadas estrictas","hip",4,"10","1'30","Tu calentamiento de siempre. Si no salen 10 limpias, para antes.",SK), pir("Remo sentado en polea","max","1'30","Pecho alto y lumbar quieta.",M), pir("Press militar","max","2'","Glúteo apretado, sin arquear la lumbar.",M), ej("Elevaciones laterales","hip",3,"12","1'",""), ej("Curl con barra","hip",3,"10","1'",""),
-      ej("Bajada desde cajón a una pierna","ten",3,"8/pierna","1'","Empieza por la pierna débil. Toca el suelo con el otro talón, despacio y con la rodilla alineada. Si molesta, cajón más bajo.",SK), ej("Gemelo a una pierna","ten",3,"15/pierna","45\"","Pausa arriba y baja en 3\"."), ej("Plancha lateral","core",2,"30\"/lado","30\"","Protege la lumbar en la bici.",SK)]};
+    ej:[ej("Dominadas","hip",4,"10","1'30","Estrictas. Si no salen 10 limpias, para antes."), B?ej("Remo con pecho apoyado","max",3,"10","1'30","",M):p3("Jalón al pecho","12/10/8","max","1'30","",M), B?ej("Remo con mancuerna","hip",3,"10","1'","Por brazo. Espalda recta."):ej("Remo sentado en polea","max",3,"10","1'30","Pecho alto y lumbar quieta."),
+      p3("Press militar","10/8/6","max","2'","Glúteo apretado, sin arquear la lumbar.",M), ej("Elevaciones laterales","hip",3,"12","1'",""), ej(B?"Curl martillo":"Curl inclinado con mancuernas","hip",3,"10","1'",""),
+      ej("Bajada desde cajón a una pierna","ten",3,"8","1'","Por pierna. Despacio y con la rodilla alineada. Si molesta, cajón más bajo."), ej("Gemelo a una pierna","ten",2,"15","45\"","Por pierna. Pausa arriba y baja en 3\"."), ej("Plancha lateral","core",2,"30","30\"","Por lado. Protege la lumbar en la bici.")]};
 }
 /* ---- todas las sesiones de una semana ---- */
 const _tri={};
@@ -257,7 +261,7 @@ function vExtras(acts, lista, f, r){
   return extra.map((a,k)=>`<div class="card"><div class="row between"><div><div class="muted small">${k===0&&falta.length?`Hiciste esto · sin hacer: ${falta.map(x=>x.titulo).join(", ")}`:diaLibre(new Date(f+"T00:00:00"))?"Por tu cuenta":"Fuera del plan"}</div>
       <h3>${ICO_ACT[tipoAct(a)]||"✅"} ${esc(a.nombre||a.tipo)}</h3></div><b>${hm(a.duracion_s||0)}</b></div>
     <div class="muted small" style="margin-top:4px">${[a.distancia_m?(tipoAct(a)==="natacion"?Math.round(a.distancia_m)+" m":kmTxt(a.distancia_m/1000)+" km"):"",a.fc_media?Math.round(a.fc_media)+" ppm":"",a.potencia_norm?Math.round(a.potencia_norm)+" W":"",a.carga?"carga "+Math.round(a.carga):""].filter(Boolean).join(" · ")}</div>
-    ${vDetalle(a)}${vSens(idAct(a),r,tipoAct(a)==="fuerza")}${botonAna(a)}</div>`).join("");
+    ${vDetalle(a)}${tipoAct(a)==="fuerza"?(gymListo(a)?vSens(claveGym(f),r,true):""):vSens(idAct(a),r)}${botonAna(a)}</div>`).join("");
 }
 function vPreguntas(){
   const todas=Object.values(REG).flatMap(r=>r.preguntas||[]).sort((a,b)=>a.t<b.t?1:-1).slice(0,4), R=A.respuestas||{};
